@@ -16,10 +16,13 @@ from .loader import (
     load_gauge_info,
     load_rainfall_data,
 )
+from .regions import assign_hydroclimatic_regions, fill_missing_regions
 
 __all__ = [
+    "assign_hydroclimatic_regions",
     "build_hq_ground_truth",
     "delete_parquet_table",
+    "fill_missing_regions",
     "get_gauge_data_by_code",
     "get_stations_by_network",
     "label_raw_with_hq_ground_truth",

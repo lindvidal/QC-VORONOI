@@ -11,21 +11,25 @@ The dataset comprises subdaily precipitation records (10–15 min resolution) st
 1. **`UNIPLU-HQ` (Spatial Reference Mesh & Binary Ground Truth):** Quality-screened subset previously subjected to computational completeness filtering ($< 60$ missing days/year) and double-blind visual inspection against the five nearest neighbors. Low-quality (LQ) series were identified from three primary failure modes: (i) prolonged artificial zero runs while neighbors recorded rain; (ii) abrupt spikes $> 40\text{ mm}$ in 10 min; and (iii) stagnant minimum tipping-bucket pulses ($0.2\text{ mm}$) indicating funnel clogging. In `QC-VORONOI`, `UNIPLU-HQ` plays a dual role: supplying the Delaunay reference vertices and defining the binary ground truth per `(gauge_code, year)` pair (`HQ` if present in `UNIPLU-HQ`; `LQ` otherwise).
 2. **`UNIPLU-RAW` (Evaluation Target):** Unfiltered telemetry containing both HQ and LQ stations from `CEMADEN` and `Telemetria` (`year >= 2014`), processed end-to-end by the automated pipeline and scored against `UNIPLU-HQ`.
 
-Event discretization (for pulses $\ge \text{PHYSICAL\_LIMIT\_MM} = 0.2\text{ mm}$ and event depth $\ge 1.0\text{ mm}$) yields four annual properties per station-year and MIT:
+Event discretization (for pulses $\ge \text{PHYSICAL\_LIMIT\_MM} = 0.2\text{ mm}$ and event depth $\ge 1.0\text{ mm}$) yields **six** annual properties per station-year and MIT:
 - **Annual accumulated rainfall** (`yearly_rainfall`, mm);
 - **Annual count of rainfall events** (`rainfall_events`, dimensionless);
 - **Mean event rainfall intensity** (`mean_rainfall_intensity`, mm h⁻¹);
-- **Mean event rainfall duration** (`mean_rainfall_duration`, h).
+- **Mean event rainfall depth** (`mean_rainfall_depth`, mm);
+- **Mean event rainfall duration** (`mean_rainfall_duration`, h);
+- **Mean dry inter-event duration** (`mean_dry_time`, h).
 
-## 2.2 Delaunay Point-Out Triangulation
+Each station is also mapped to one of seven homogeneous Brazilian precipitation regions from `areas_homogeneas.shp` (`North`, `Northeast coast`, `Semiarid`, `Central`, `Southeast`, `Southeast coast`, `South`), using nearest-polygon matching (`sjoin_nearest`) for coastal gauges.
 
-For each year $y$, a Delaunay triangulation is constructed over the geographic coordinates $(\text{long}, \text{lat})$ of the `UNIPLU-HQ` reference stations, **explicitly excluding the target station** (`gauge_code != target_code`) to prevent *self-leakage*. The enclosing simplex containing the target gauge defines its three circumneighbors, ensuring omnidirectional geometric balance without directional clustering bias. Gauges outside the convex hull of the `UNIPLU-HQ` mesh are flagged as boundary points.
+## 2.2 Delaunay Point-Out Triangulation & 3-NN Baseline
 
-## 2.3 Three-Level Classification (Physical, Spatial, and Hybrid)
+For each year $y$, a continuous nationwide Delaunay triangulation is constructed over the geographic coordinates $(\text{long}, \text{lat})$ of the `UNIPLU-HQ` reference stations, **explicitly excluding the target station** (`gauge_code != target_code`) to prevent *self-leakage*. The enclosing simplex containing the target gauge defines its three circumneighbors, while tracking `same_region_neighbors` (`0..3`) across orographic transitions (e.g., *Serra do Mar* separating `Southeast` and `Southeast coast`). Gauges outside the convex hull of the `UNIPLU-HQ` mesh are flagged as boundary points. For spatial benchmarking, Delaunay Point-Out is directly compared against a 3-Nearest Neighbors (`3-NN`, Haversine distance) baseline.
 
-1. **Level 1 (Physical-Climatological Gate):** Automatically flags a station-year as **LQ** if annual rainfall is $< 300\text{ mm}$ or $> 3000\text{ mm}$, any event spike exceeds $40\text{ mm}$, or valid days fall below $300$.
-2. **Level 2 (Spatial Tolerance Bounds $P_1, P_2$):** For each property $X_k$ and circumneighbor mean $\mu_k$, upper and lower bounds are defined as $\text{LS}_k = P_1 \mu_k$ and $\text{LI}_k = P_2 \mu_k$. If $\text{LI}_k \le X_k \le \text{LS}_k$, the factor is labeled `HQ`; otherwise `LQ`.
-3. **Level 3 (Hybrid Majority Rule):** A station-year is classified as `HQ` if at least three of the four spatial factors pass (`QUALITY_THRESHOLD = 3`), and `LQ` otherwise.
+## 2.3 Three-Level Classification & Regional Calibration
+
+1. **Level 1 (Physical-Climatological Gate):** Global mode applies `[300, 3000] mm/year`; Regional mode derives per-region bounds from `UNIPLU-HQ` calibration quantiles (`[p01_r, p99_r]` with 10% margin) to accommodate hyper-humid (`North`, `Southeast coast`) and dry (`Semiarid`) regimes, alongside max spike $\le 40\text{ mm}$ and valid days $\ge 300$.
+2. **Level 2 (Spatial Tolerance Bounds $P_1, P_2$):** For each active property $X_k$ and circumneighbor mean $\mu_k$, $\text{LS}_k = P_1 \mu_k$ and $\text{LI}_k = P_2 \mu_k$.
+3. **Level 3 (Conservative Hybrid Vote & 6-Property Selection):** Ties resolve conservatively to `LQ` (`>= 4/6` when all 6 properties are active; `>= 3/4` for 4-property subsets). Stage 1 conducts individual ranking ($F_1$, MCC, Youden's $J$) and subset ablation (`size = 3..6`) across all 6 properties, and calibrates `(P1_r, P2_r, MIT_r)` per region with automatic Global fallback when $n < 30$.
 
 ## 2.4 Two-Stage Temporal & Network Hygiene and Statistical Validation
 

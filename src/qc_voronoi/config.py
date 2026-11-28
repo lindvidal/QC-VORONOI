@@ -15,6 +15,7 @@ UNIPLU_DIR = UNIPLU_RAW_DIR  # default target dataset alias
 PROCESSED_DIR = _SETTINGS.data_processed
 PARQUET_DIR = PROCESSED_DIR
 SHAPEFILES_DIR = _SETTINGS.shapefiles_path
+AREAS_HOMOGENEAS_PATH = _SETTINGS.areas_homogeneas_path
 RESULTS_DIR = _SETTINGS.results_dir
 FIGURES_DIR = _SETTINGS.figures_dir
 
@@ -31,6 +32,16 @@ CALIBRATION_REF_NETWORKS = _SETTINGS.calibration_ref_networks
 CALIBRATION_TARGET_NETWORKS = _SETTINGS.calibration_target_networks
 TEST_REF_NETWORKS = _SETTINGS.test_ref_networks
 TEST_TARGET_NETWORKS = _SETTINGS.test_target_networks
+MIN_REGIONAL_SAMPLES = _SETTINGS.min_regional_samples
+HYDROCLIMATIC_REGIONS = (
+    "North",
+    "Northeast coast",
+    "Semiarid",
+    "Central",
+    "Southeast",
+    "Southeast coast",
+    "South",
+)
 
 # Physical threshold (pluviometer resolution, mm)
 PHYSICAL_LIMIT_MM = _SETTINGS.physical_limit_mm
@@ -50,13 +61,21 @@ ANNUAL_RAIN_MAX = 3000
 MAX_RAIN_EVENT_MM = 40
 MIN_DAY_COUNT = 300
 
-# Level 3 hybrid quality threshold (number of HQ factors >= 3)
+# Level 3 hybrid quality threshold (number of HQ factors >= 3 for 4-factor baseline)
 QUALITY_THRESHOLD = 3
 QUALITY_FACTORS = [
     "yearly_rainfall_quality",
     "rainfall_event_quality",
     "rainfall_intensity_quality",
     "rainfall_duration_quality",
+]
+ALL_QUALITY_FACTORS = [
+    "yearly_rainfall_quality",
+    "rainfall_event_quality",
+    "rainfall_intensity_quality",
+    "rainfall_depth_quality",
+    "rainfall_duration_quality",
+    "drytime_quality",
 ]
 
 # Q1 Visualization defaults

@@ -6,9 +6,11 @@ Automated Spatial Quality Control of Subdaily Brazilian Rain Gauges (**CEMADEN**
 - **Reference & Ground Truth (`UNIPLU-HQ`):** Quality-screened subdaily stations (`data/raw/UNIPLU-HQ/*.zip`) serving both as the Delaunay spatial reference mesh (with point-out self-exclusion) and as the binary Ground Truth (`HQ` if `(gauge_code, year)` is present in `UNIPLU-HQ`, else `LQ`).
 - **Evaluation Target (`UNIPLU-RAW`):** Unfiltered subdaily telemetry (`data/raw/UNIPLU-RAW/*.zip`) containing both `HQ` and `LQ` stations.
 - **Scope:** `year >= 2014` (`MIN_YEAR=2014`) and `network in {"CEMADEN", "Telemetria"}`.
-- **Two-Stage Temporal & Network Hygiene:**
-  - **Stage 1 (`2014–2023` Cross-Network Calibration):** Calibrate `(P1, P2, MIT)` using `UNIPLU-HQ (CEMADEN)` as the Delaunay reference mesh to evaluate `UNIPLU-RAW (Telemetria)`.
-  - **Stage 2 (`2024–2025` Multi-Network Held-Out Test):** Evaluate frozen parameters on both `CEMADEN` and `Telemetria`.
+- **Two-Stage Temporal, Regional & Network Hygiene:**
+  - **7 Homogeneous Regions (`BRainMLI-M` Protocol):** `North`, `Northeast coast`, `Semiarid`, `Central`, `Southeast`, `Southeast coast`, and `South` (`data/shapefiles/areas_homogeneas.shp`), calibrating `(P1_r, P2_r, MIT_r)` and Level 1 bounds per region with Global fallback when `n < 30`.
+  - **6-Property Mathematical Selection:** Evaluates `yearly_rainfall`, `rainfall_events`, `mean_rainfall_intensity`, `mean_rainfall_depth`, `mean_rainfall_duration`, and `mean_dry_time` individually and via subset ablation (conservative tie -> `LQ`).
+  - **Stage 1 (`2014–2023` Cross-Network Calibration):** Calibrate Global & Regional parameters using `UNIPLU-HQ (CEMADEN)` as the Delaunay reference mesh to evaluate `UNIPLU-RAW (Telemetria)`.
+  - **Stage 2 (`2024–2025` Multi-Network Held-Out Test):** Benchmark Regional vs. Global QC and `Delaunay Point-Out` vs. `3-NN` across `CEMADEN`, `Telemetria`, and all 7 regions.
 
 ## Repository Structure
 ```text

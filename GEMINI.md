@@ -17,8 +17,8 @@ Notebooks under `notebooks/` and modules under `src/qc_voronoi/` map strictly to
 - **Phase 4 (Publication Analytics & Held-Out Validation — `4.x`):** Evaluate frozen optimal parameters once on the held-out temporal test partition (`2024–2025`), stratify by `network` (`CEMADEN` vs `Telemetria`), run Bootstrap/McNemar/Permutation tests, and export Q1/Elsevier figures to `outputs/figures/manuscript/`.
 
 ## 3. Strict Dataset & Temporal Hygiene (Two-Stage Protocol)
-- **Stage 1 — Cross-Network Calibration (`2014–2023`):** Calibrate `(P1, P2, MIT)` using **`UNIPLU-HQ (CEMADEN)`** as the Delaunay spatial reference mesh and **`UNIPLU-RAW (Telemetria)`** as the evaluated target (scored against `UNIPLU-HQ (Telemetria)`). Zero same-network leakage.
-- **Stage 2 — Held-Out Multi-Network Test (`2024–2025`):** Evaluate frozen `(P1, P2, MIT)` once on **`2024–2025`** across **both networks (`CEMADEN` and `Telemetria`)**, stratified as `ALL`, `CEMADEN`, and `Telemetria`. Never leak test years into calibration.
+- **Stage 1 — Cross-Network Calibration (`2014–2023`):** Calibrate `(P1, P2, MIT)` globally and regionally across the 7 homogeneous Brazilian precipitation regions (`areas_homogeneas.shp`: `North`, `Northeast coast`, `Semiarid`, `Central`, `Southeast`, `Southeast coast`, `South`; Global fallback when `n < MIN_REGIONAL_SAMPLES = 30`) using **`UNIPLU-HQ (CEMADEN)`** as the Delaunay spatial reference mesh and **`UNIPLU-RAW (Telemetria)`** as the evaluated target, alongside 6-property ablation (`yearly_rainfall`, `rainfall_events`, `mean_rainfall_intensity`, `mean_rainfall_depth`, `mean_rainfall_duration`, `mean_dry_time`; tie -> LQ). Zero same-network leakage.
+- **Stage 2 — Held-Out Multi-Network Test (`2024–2025`):** Evaluate frozen Global and Regional models (plus `3-NN` spatial baseline) once on **`2024–2025`** across **both networks (`CEMADEN` and `Telemetria`)** and all 7 regions, compared via paired McNemar's test. Never leak test years into calibration.
 - **Point-Out Isolation:** Always exclude `target_code` from the `UNIPLU-HQ` triangulation vertices before computing neighbor statistics.
 
 ## 4. Physical Thresholds & Storage Standards

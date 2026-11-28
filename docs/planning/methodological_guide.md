@@ -35,11 +35,15 @@ Active rainfall records (`rain_mm >= PHYSICAL_LIMIT_MM`, default `0.2 mm`) are g
 - Consecutive rainy intervals separated by dry gaps $\le \text{MIT}$ belong to the same event; gaps $> \text{MIT}$ close the event.
 - Events with accumulated depth $< 1.0\text{ mm}$ (`MINIMUM_DEPTH_MM`) are discarded.
 
-For each station-year and MIT, four annual properties are computed (`qc_voronoi.events.detection`):
+For each station-year and MIT, **six** annual properties are computed (`qc_voronoi.events.detection`):
 1. `yearly_rainfall` — Annual accumulated precipitation ($\text{mm}$).
 2. `rainfall_events` — Annual count of discrete events ($\text{dimensionless}$).
 3. `mean_rainfall_intensity` — Mean event intensity ($\text{mm h}^{-1}$).
-4. `mean_rainfall_duration` — Mean event duration ($\text{h}$).
+4. `mean_rainfall_depth` — Mean event depth ($\text{mm}$).
+5. `mean_rainfall_duration` — Mean event duration ($\text{h}$).
+6. `mean_dry_time` — Mean dry inter-event duration ($\text{h}$).
+
+Stations are assigned to one of 7 homogeneous Brazilian precipitation regions (`areas_homogeneas.shp`: `North`, `Northeast coast`, `Semiarid`, `Central`, `Southeast`, `Southeast coast`, `South`) via `assign_hydroclimatic_regions()`. Stage 1 evaluates all 6 properties individually ($F_1$, MCC, Youden's $J$) and via subset ablation (tie $\rightarrow$ `LQ`), calibrates regional `(P1_r, P2_r, MIT_r)` and `UNIPLU-HQ` Level 1 bounds (falling back to Global if $n < 30$), and benchmarks `Delaunay Point-Out` against `3-NN (k-NN)`.
 
 ### 3.2 Level 1: Physical-Climatological Pre-Screening (`qc_voronoi.qc.temporal`)
 A target station-year is immediately classified as **LQ** if it violates any Brazilian climatological/operational bound:

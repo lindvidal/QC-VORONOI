@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Dict, Tuple
+
 import pandas as pd
 
 from ..config import (
@@ -22,15 +24,42 @@ def prefilter_station(
     yearly_rainfall: float,
     max_rainfall_depth: float,
     day_count: int,
+    annual_rain_min: float = ANNUAL_RAIN_MIN,
+    annual_rain_max: float = ANNUAL_RAIN_MAX,
 ) -> bool:
     """Apply Level 1 physical-climatological constraints (annual depth, spike, valid days)."""
-    if yearly_rainfall < ANNUAL_RAIN_MIN or yearly_rainfall > ANNUAL_RAIN_MAX:
+    if yearly_rainfall < annual_rain_min or yearly_rainfall > annual_rain_max:
         return False
     if max_rainfall_depth > MAX_RAIN_EVENT_MM:
         return False
     if day_count < MIN_DAY_COUNT:
         return False
     return True
+
+
+def derive_regional_level1_bounds(
+    df_hq_cal: pd.DataFrame,
+    region_col: str = "region",
+    low_q: float = 0.01,
+    high_q: float = 0.99,
+    margin: float = 0.10,
+) -> Dict[str, Tuple[float, float]]:
+    """Derive per-region Level 1 annual rainfall bounds strictly from UNIPLU-HQ calibration data."""
+    if df_hq_cal.empty or region_col not in df_hq_cal.columns:
+        return {}
+
+    bounds: Dict[str, Tuple[float, float]] = {}
+    for region_name, grp in df_hq_cal.groupby(region_col):
+        vals = pd.to_numeric(grp["yearly_rainfall"], errors="coerce").dropna()
+        if vals.empty:
+            continue
+        low_val = float(vals.quantile(low_q)) * (1.0 - margin)
+        high_val = float(vals.quantile(high_q)) * (1.0 + margin)
+        bounds[str(region_name)] = (
+            round(max(0.0, low_val), 2),
+            round(max(low_val + 1.0, high_val), 2),
+        )
+    return bounds
 
 
 def temporal_consistency_check(df_daily: pd.DataFrame, gauge_code: str) -> dict:

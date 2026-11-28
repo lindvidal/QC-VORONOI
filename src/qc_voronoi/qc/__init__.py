@@ -1,19 +1,30 @@
 """Temporal and spatial quality control and statistical validation."""
 
 from .spatial import (
+    FACTOR_TO_COLS,
     ConfusionMatrix,
     QCResult,
+    analyze_six_properties_and_subsets,
+    calibrate_regional_parameters,
     compute_confusion_matrix,
     compute_neighbor_statistics,
     evaluate_hybrid_quality,
     evaluate_quality_factor,
     evaluate_raw_against_hq,
     find_delaunay_neighbors,
+    find_knn_neighbors,
     fine_tune_p1_p2,
+    haversine_km,
     run_qc_delaunay,
     stratified_confusion_by_network,
+    stratified_confusion_by_region,
 )
-from .temporal import check_valid_days, prefilter_station, temporal_consistency_check
+from .temporal import (
+    check_valid_days,
+    derive_regional_level1_bounds,
+    prefilter_station,
+    temporal_consistency_check,
+)
 from .validation import (
     bootstrap_all_metrics,
     bootstrap_ci,
@@ -27,19 +38,25 @@ from .validation import (
 )
 
 __all__ = [
+    "FACTOR_TO_COLS",
     "ConfusionMatrix",
     "QCResult",
+    "analyze_six_properties_and_subsets",
     "bootstrap_all_metrics",
     "bootstrap_ci",
+    "calibrate_regional_parameters",
     "check_valid_days",
     "compute_confusion_matrix",
     "compute_neighbor_statistics",
+    "derive_regional_level1_bounds",
     "evaluate_hybrid_quality",
     "evaluate_quality_factor",
     "evaluate_raw_against_hq",
     "find_delaunay_neighbors",
+    "find_knn_neighbors",
     "find_plateau_region",
     "fine_tune_p1_p2",
+    "haversine_km",
     "mcnemar_test",
     "permutation_test",
     "prefilter_station",
@@ -47,6 +64,7 @@ __all__ = [
     "sensitivity_surface",
     "split_temporal_partitions",
     "stratified_confusion_by_network",
+    "stratified_confusion_by_region",
     "temporal_consistency_check",
     "temporal_cross_validation",
     "temporal_cv_fine_tune",

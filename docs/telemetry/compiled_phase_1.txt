@@ -1,5 +1,5 @@
 === QC-VORONOI: Phase 1 - Data Engineering ===
-Compiled on: 2026-11-28T15:28:15.910753
+Compiled on: 2026-11-28T18:04:52.743102
 
 ======================================================================
 # NOTEBOOK: 1.1 - Data Engineering - UNIPLU-HQ and UNIPLU-RAW Ingestion.ipynb
@@ -46,37 +46,45 @@ print(f"UNIPLU_RAW_DIR: {UNIPLU_RAW_DIR}")
 
 
 # --- Code Cell 3 ---
-from qc_voronoi.config import MIN_YEAR, TARGET_NETWORKS
+import pandas as pd
+
+from qc_voronoi.config import AREAS_HOMOGENEAS_PATH, MIN_YEAR, TARGET_NETWORKS
 from qc_voronoi.data.io_parquet import write_parquet_table
 from qc_voronoi.data.loader import (
     build_hq_ground_truth,
     load_gauge_info,
     summarize_yearly_coverage,
 )
+from qc_voronoi.data.regions import assign_hydroclimatic_regions
 
-print("MIN_YEAR       :", MIN_YEAR)
-print("TARGET_NETWORKS:", TARGET_NETWORKS)
-
-df_info_hq = load_gauge_info(source="hq", min_year=MIN_YEAR, networks=TARGET_NETWORKS)
-df_info_raw = load_gauge_info(source="raw", min_year=MIN_YEAR, networks=TARGET_NETWORKS)
+df_info_hq = assign_hydroclimatic_regions(
+    load_gauge_info(source="hq", min_year=MIN_YEAR, networks=TARGET_NETWORKS),
+    shapefile_path=AREAS_HOMOGENEAS_PATH,
+)
+df_info_raw = assign_hydroclimatic_regions(
+    load_gauge_info(source="raw", min_year=MIN_YEAR, networks=TARGET_NETWORKS),
+    shapefile_path=AREAS_HOMOGENEAS_PATH,
+)
 df_hq_gt = build_hq_ground_truth(min_year=MIN_YEAR, networks=TARGET_NETWORKS)
+if not df_hq_gt.empty and not df_info_hq.empty:
+    df_hq_gt = df_hq_gt.merge(df_info_hq[["gauge_code", "region"]].drop_duplicates(), on="gauge_code", how="left")
 
 print(f"UNIPLU-HQ stations  : {df_info_hq['gauge_code'].nunique():,}")
 print(f"UNIPLU-RAW stations : {df_info_raw['gauge_code'].nunique():,}")
-print(f"HQ GT station-years : {len(df_hq_gt):,}")
+print("RAW stations by homogeneous region:")
+print(df_info_raw["region"].value_counts(dropna=False))
 
 
 # --- Code Cell 4 ---
 cov_hq = summarize_yearly_coverage(source="hq", min_year=MIN_YEAR, networks=TARGET_NETWORKS)
 cov_raw = summarize_yearly_coverage(source="raw", min_year=MIN_YEAR, networks=TARGET_NETWORKS)
-df_coverage = pd.concat([cov_hq, cov_raw], ignore_index=True) if 'pd' in globals() else __import__('pandas').concat([cov_hq, cov_raw], ignore_index=True)
+df_coverage = pd.concat([cov_hq, cov_raw], ignore_index=True)
 
 write_parquet_table(df_info_hq, DATA_PROCESSED, "table_info_hq")
 write_parquet_table(df_info_raw, DATA_PROCESSED, "table_info_raw")
 write_parquet_table(df_hq_gt, DATA_PROCESSED, "hq_ground_truth")
 if not df_coverage.empty:
     write_parquet_table(df_coverage, DATA_PROCESSED, "coverage_summary")
-print("Phase 1.1 Parquet artifacts persisted to", DATA_PROCESSED)
 
 
 ======================================================================
@@ -131,7 +139,7 @@ from qc_voronoi.data.loader import label_raw_with_hq_ground_truth, load_rainfall
 from qc_voronoi.events.detection import count_valid_days, process_station_events
 
 TARGET_YEARS = sorted(set(CALIBRATION_YEARS + TEST_YEARS))
-TARGET_STATES = None  # Set e.g. ["SP", "MG"] for scoped runs, or None for full Brazil
+TARGET_STATES = None
 
 df_info_hq = load_table("table_info_hq", DATA_PROCESSED)
 df_info_raw = load_table("table_info_raw", DATA_PROCESSED)
@@ -144,11 +152,7 @@ def extract_annual_properties(source: str, df_info: pd.DataFrame, years: list[in
     records = []
     for yr in years:
         df_rain = load_rainfall_data(
-            states=states,
-            years=[yr],
-            source=source,
-            min_year=MIN_YEAR,
-            networks=TARGET_NETWORKS,
+            states=states, years=[yr], source=source, min_year=MIN_YEAR, networks=TARGET_NETWORKS
         )
         if df_rain.empty:
             continue
@@ -163,6 +167,7 @@ def extract_annual_properties(source: str, df_info: pd.DataFrame, years: list[in
                 stats = process_station_events(grp_sorted, mit_val, info_row, year=yr)
                 if stats:
                     stats["day_count"] = n_days
+                    stats["region"] = meta.get("region")
                     records.append(stats)
     return pd.DataFrame(records)
 
@@ -170,13 +175,6 @@ df_hq_props = extract_annual_properties("hq", df_info_hq, TARGET_YEARS, TARGET_S
 df_raw_props = extract_annual_properties("raw", df_info_raw, TARGET_YEARS, TARGET_STATES)
 df_raw_props = label_raw_with_hq_ground_truth(df_raw_props, df_hq_gt)
 
-print(f"UNIPLU-HQ annual props  : {len(df_hq_props):,}")
-print(f"UNIPLU-RAW annual props : {len(df_raw_props):,}")
-if not df_raw_props.empty:
-    print(df_raw_props["true_quality"].value_counts())
-
-
-# --- Code Cell 5 ---
 if not df_hq_props.empty:
     write_parquet_table(df_hq_props, DATA_PROCESSED, "hq_annual_props")
 if not df_raw_props.empty:

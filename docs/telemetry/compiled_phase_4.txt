@@ -1,5 +1,5 @@
 === QC-VORONOI: Phase 4 - Statistical Analytics and Validation ===
-Compiled on: 2026-11-28T15:28:15.910753
+Compiled on: 2026-11-28T18:04:52.744587
 
 ======================================================================
 # NOTEBOOK: 4.1 - Analytics - Held-Out Evaluation (2024-2025) and Statistical Tests.ipynb
@@ -50,7 +50,11 @@ import pandas as pd
 
 from qc_voronoi.config import TEST_REF_NETWORKS, TEST_TARGET_NETWORKS
 from qc_voronoi.data.io_parquet import load_table, write_parquet_table
-from qc_voronoi.qc.spatial import evaluate_raw_against_hq, stratified_confusion_by_network
+from qc_voronoi.qc.spatial import (
+    evaluate_raw_against_hq,
+    stratified_confusion_by_network,
+    stratified_confusion_by_region,
+)
 from qc_voronoi.qc.validation import bootstrap_all_metrics, mcnemar_test, permutation_test, split_temporal_partitions
 
 df_info_hq = load_table("table_info_hq", DATA_PROCESSED)
@@ -68,30 +72,55 @@ df_tuning = load_table("p1_p2_calibration_2014_2023", RESULTS_DIR)
 best_params = df_tuning.loc[df_tuning["f1"].idxmax()]
 BEST_P1, BEST_P2 = float(best_params["p1"]), float(best_params["p2"])
 
-df_test_eval = evaluate_raw_against_hq(
+# Global Delaunay Point-Out
+df_global_eval = evaluate_raw_against_hq(
     raw_test, hq_test, df_hq_gt, df_info_hq, df_info_raw,
     mit_minutes=best_mit, p1=BEST_P1, p2=BEST_P2,
-    ref_networks=TEST_REF_NETWORKS,
-    target_networks=TEST_TARGET_NETWORKS,
+    ref_networks=TEST_REF_NETWORKS, target_networks=TEST_TARGET_NETWORKS,
+    neighbor_mode="delaunay",
 )
 
-if not df_test_eval.empty:
-    write_parquet_table(df_test_eval, RESULTS_DIR, "heldout_test_2024_2025_predictions")
-    strat_test = stratified_confusion_by_network(df_test_eval)
-    write_parquet_table(strat_test, RESULTS_DIR, "heldout_test_2024_2025_stratified_metrics")
-    print(strat_test)
+# 3-NN Baseline
+df_knn_eval = evaluate_raw_against_hq(
+    raw_test, hq_test, df_hq_gt, df_info_hq, df_info_raw,
+    mit_minutes=best_mit, p1=BEST_P1, p2=BEST_P2,
+    ref_networks=TEST_REF_NETWORKS, target_networks=TEST_TARGET_NETWORKS,
+    neighbor_mode="knn",
+)
 
-    y_true = df_test_eval["true_quality"].to_numpy()
-    y_pred = df_test_eval["predicted_quality"].to_numpy()
-    print("Bootstrap 95% CI:", bootstrap_all_metrics(y_true, y_pred, n_iter=2000))
-    print("Permutation test:", permutation_test(y_true, y_pred, n_perm=1000))
+# Regional Delaunay Point-Out
+df_reg_cal = load_table("regional_calibration_params_2014_2023", RESULTS_DIR)
+df_bounds = load_table("regional_level1_bounds_2014_2023", RESULTS_DIR)
+reg_params = df_reg_cal.set_index("region")[["mit_minutes", "p1", "p2"]].to_dict("index")
+reg_bounds = {r["region"]: (float(r["rain_min_mm"]), float(r["rain_max_mm"])) for _, r in df_bounds.iterrows()}
 
-    if "yearly_rainfall_quality" in df_test_eval.columns:
-        valid_l2 = df_test_eval.dropna(subset=["yearly_rainfall_quality"])
-        print("McNemar (Hybrid vs Annual Rainfall):", mcnemar_test(
-            valid_l2["true_quality"].to_numpy(),
-            valid_l2["predicted_quality"].to_numpy(),
-            valid_l2["yearly_rainfall_quality"].to_numpy(),
+df_reg_eval = evaluate_raw_against_hq(
+    raw_test, hq_test, df_hq_gt, df_info_hq, df_info_raw,
+    mit_minutes=best_mit, p1=BEST_P1, p2=BEST_P2,
+    ref_networks=TEST_REF_NETWORKS, target_networks=TEST_TARGET_NETWORKS,
+    regional_bounds=reg_bounds, regional_params=reg_params,
+)
+
+if not df_global_eval.empty:
+    write_parquet_table(df_global_eval, RESULTS_DIR, "heldout_test_2024_2025_predictions")
+    write_parquet_table(stratified_confusion_by_network(df_global_eval), RESULTS_DIR, "heldout_test_2024_2025_stratified_metrics")
+    write_parquet_table(stratified_confusion_by_region(df_global_eval), RESULTS_DIR, "heldout_test_2024_2025_regional_global")
+
+if not df_reg_eval.empty:
+    write_parquet_table(df_reg_eval, RESULTS_DIR, "heldout_test_2024_2025_regional_predictions")
+    reg_scorecard = stratified_confusion_by_region(df_reg_eval)
+    write_parquet_table(reg_scorecard, RESULTS_DIR, "heldout_test_2024_2025_regional_scorecard")
+    print(reg_scorecard)
+
+    merged_cmp = df_global_eval[["gauge_code", "year", "true_quality", "predicted_quality"]].merge(
+        df_reg_eval[["gauge_code", "year", "predicted_quality"]],
+        on=["gauge_code", "year"], suffixes=("_global", "_regional"),
+    )
+    if not merged_cmp.empty:
+        print("McNemar (Regional vs Global):", mcnemar_test(
+            merged_cmp["true_quality"].to_numpy(),
+            merged_cmp["predicted_quality_regional"].to_numpy(),
+            merged_cmp["predicted_quality_global"].to_numpy(),
         ))
 
 

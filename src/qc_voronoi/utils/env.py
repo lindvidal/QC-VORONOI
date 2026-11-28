@@ -31,6 +31,7 @@ class Settings:
     uniplu_raw_dir: Path
     data_processed: Path
     shapefiles_path: Path
+    areas_homogeneas_path: Path
     figures_dir: Path
     results_dir: Path
     min_year: int
@@ -43,6 +44,7 @@ class Settings:
     calibration_target_networks: tuple[str, ...]
     test_ref_networks: tuple[str, ...]
     test_target_networks: tuple[str, ...]
+    min_regional_samples: int
     physical_limit_mm: float
     random_seed: int
 
@@ -89,13 +91,15 @@ def get_settings() -> Settings:
         root = Path(__file__).resolve().parents[3]
 
     data_raw = _resolve_path("DATA_RAW", root / "data" / "raw", root)
+    shapefiles_dir = _resolve_path("SHAPEFILES_PATH", root / "data" / "shapefiles", root)
     return Settings(
         project_root=root,
         data_raw=data_raw,
         uniplu_hq_dir=_resolve_path("UNIPLU_HQ_DIR", data_raw / "UNIPLU-HQ", root),
         uniplu_raw_dir=_resolve_path("UNIPLU_RAW_DIR", data_raw / "UNIPLU-RAW", root),
         data_processed=_resolve_path("DATA_PROCESSED", root / "data" / "processed", root),
-        shapefiles_path=_resolve_path("SHAPEFILES_PATH", root / "data" / "shapefiles", root),
+        shapefiles_path=shapefiles_dir,
+        areas_homogeneas_path=_resolve_path("AREAS_HOMOGENEAS_PATH", shapefiles_dir / "areas_homogeneas.shp", root),
         figures_dir=_resolve_path("FIGURES_DIR", root / "outputs" / "figures" / "manuscript", root),
         results_dir=_resolve_path("RESULTS_DIR", root / "outputs" / "results", root),
         min_year=int(os.getenv("MIN_YEAR", "2014")),
@@ -108,6 +112,7 @@ def get_settings() -> Settings:
         calibration_target_networks=_parse_networks(os.getenv("CALIBRATION_TARGET_NETWORKS", "Telemetria")),
         test_ref_networks=_parse_networks(os.getenv("TEST_REF_NETWORKS", "CEMADEN,Telemetria")),
         test_target_networks=_parse_networks(os.getenv("TEST_TARGET_NETWORKS", "CEMADEN,Telemetria")),
+        min_regional_samples=int(os.getenv("MIN_REGIONAL_SAMPLES", "30")),
         physical_limit_mm=float(os.getenv("PHYSICAL_LIMIT_MM", "0.2")),
         random_seed=int(os.getenv("RANDOM_SEED", "42")),
     )
@@ -133,7 +138,9 @@ def setup_environment(install_deps: bool = False, notebook_name: str | None = No
         "UNIPLU_RAW_DIR": str(settings.uniplu_raw_dir),
         "DATA_PROCESSED": str(settings.data_processed),
         "SHAPEFILES_PATH": str(settings.shapefiles_path),
+        "AREAS_HOMOGENEAS_PATH": str(settings.areas_homogeneas_path),
         "RESULTS_DIR": str(settings.results_dir),
+        "MIN_REGIONAL_SAMPLES": str(settings.min_regional_samples),
         "FIGURES_DIR": str(settings.figures_dir),
         "MIN_YEAR": str(settings.min_year),
         "CALIBRATION_START_YEAR": str(settings.calibration_start_year),
