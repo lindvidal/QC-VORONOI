@@ -1,13 +1,9 @@
 import unittest
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from src.qc.temporal import check_valid_days, prefilter_station
+from qc_voronoi.qc.temporal import check_valid_days, prefilter_station
 
 
 class TestCheckValidDays(unittest.TestCase):
-
     def test_valid_days_above_threshold(self):
         self.assertTrue(check_valid_days(310))
 
@@ -22,7 +18,6 @@ class TestCheckValidDays(unittest.TestCase):
 
 
 class TestPrefilterStation(unittest.TestCase):
-
     def test_passes_valid_station(self):
         self.assertTrue(prefilter_station(1000, 30, 350))
 
@@ -43,7 +38,3 @@ class TestPrefilterStation(unittest.TestCase):
 
     def test_boundary_max_rainfall(self):
         self.assertTrue(prefilter_station(3000, 40, 300))
-
-
-if __name__ == "__main__":
-    unittest.main()

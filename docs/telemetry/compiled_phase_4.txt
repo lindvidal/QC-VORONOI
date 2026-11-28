@@ -1,0 +1,161 @@
+=== QC-VORONOI: Phase 4 - Statistical Analytics and Validation ===
+Compiled on: 2026-11-28T15:28:15.910753
+
+======================================================================
+# NOTEBOOK: 4.1 - Analytics - Held-Out Evaluation (2024-2025) and Statistical Tests.ipynb
+======================================================================
+
+# --- Code Cell 1 ---
+# ── Environment & Path Setup ───────────────────────────────────────────────
+import os
+import sys
+from pathlib import Path
+
+try:
+    import google.colab
+    IN_COLAB = True
+    from google.colab import drive
+    drive.mount("/content/drive", force_remount=True)
+except ImportError:
+    IN_COLAB = False
+
+if IN_COLAB:
+    _root = Path("/content/drive/MyDrive/Projetos/QC-VORONOI")
+else:
+    _root = Path.cwd().parent if Path.cwd().name in ("notebooks", "src", "scripts") else Path.cwd()
+
+for _p in [_root / "src", _root / "src" / "qc_voronoi"]:
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from qc_voronoi.utils.env import setup_environment
+
+NOTEBOOK_NAME = "4.1 - Analytics - Held-Out Evaluation (2024-2025) and Statistical Tests.ipynb"
+env = setup_environment(notebook_name=NOTEBOOK_NAME)
+
+DATA_PROCESSED = Path(env["DATA_PROCESSED"])
+UNIPLU_HQ_DIR  = Path(env["UNIPLU_HQ_DIR"])
+UNIPLU_RAW_DIR = Path(env["UNIPLU_RAW_DIR"])
+RESULTS_DIR    = Path(env["RESULTS_DIR"])
+FIGURES_DIR    = Path(env["FIGURES_DIR"])
+
+print(f"Run mode      : {'Colab' if IN_COLAB else 'Local'}")
+print(f"PROJECT_ROOT  : {env['PROJECT_ROOT']}")
+print(f"UNIPLU_HQ_DIR : {UNIPLU_HQ_DIR}")
+print(f"UNIPLU_RAW_DIR: {UNIPLU_RAW_DIR}")
+
+
+# --- Code Cell 3 ---
+import pandas as pd
+
+from qc_voronoi.config import TEST_REF_NETWORKS, TEST_TARGET_NETWORKS
+from qc_voronoi.data.io_parquet import load_table, write_parquet_table
+from qc_voronoi.qc.spatial import evaluate_raw_against_hq, stratified_confusion_by_network
+from qc_voronoi.qc.validation import bootstrap_all_metrics, mcnemar_test, permutation_test, split_temporal_partitions
+
+df_info_hq = load_table("table_info_hq", DATA_PROCESSED)
+df_info_raw = load_table("table_info_raw", DATA_PROCESSED)
+df_hq_props = load_table("hq_annual_props", DATA_PROCESSED)
+df_raw_props = load_table("raw_annual_props", DATA_PROCESSED)
+df_hq_gt = load_table("hq_ground_truth", DATA_PROCESSED)
+
+_, raw_test = split_temporal_partitions(df_raw_props)
+_, hq_test = split_temporal_partitions(df_hq_props)
+
+df_mit_cal = load_table("mit_selection_calibration_2014_2023", RESULTS_DIR)
+best_mit = int(df_mit_cal[df_mit_cal["network"] == "ALL"].sort_values("f1", ascending=False).iloc[0]["mit_minutes"])
+df_tuning = load_table("p1_p2_calibration_2014_2023", RESULTS_DIR)
+best_params = df_tuning.loc[df_tuning["f1"].idxmax()]
+BEST_P1, BEST_P2 = float(best_params["p1"]), float(best_params["p2"])
+
+df_test_eval = evaluate_raw_against_hq(
+    raw_test, hq_test, df_hq_gt, df_info_hq, df_info_raw,
+    mit_minutes=best_mit, p1=BEST_P1, p2=BEST_P2,
+    ref_networks=TEST_REF_NETWORKS,
+    target_networks=TEST_TARGET_NETWORKS,
+)
+
+if not df_test_eval.empty:
+    write_parquet_table(df_test_eval, RESULTS_DIR, "heldout_test_2024_2025_predictions")
+    strat_test = stratified_confusion_by_network(df_test_eval)
+    write_parquet_table(strat_test, RESULTS_DIR, "heldout_test_2024_2025_stratified_metrics")
+    print(strat_test)
+
+    y_true = df_test_eval["true_quality"].to_numpy()
+    y_pred = df_test_eval["predicted_quality"].to_numpy()
+    print("Bootstrap 95% CI:", bootstrap_all_metrics(y_true, y_pred, n_iter=2000))
+    print("Permutation test:", permutation_test(y_true, y_pred, n_perm=1000))
+
+    if "yearly_rainfall_quality" in df_test_eval.columns:
+        valid_l2 = df_test_eval.dropna(subset=["yearly_rainfall_quality"])
+        print("McNemar (Hybrid vs Annual Rainfall):", mcnemar_test(
+            valid_l2["true_quality"].to_numpy(),
+            valid_l2["predicted_quality"].to_numpy(),
+            valid_l2["yearly_rainfall_quality"].to_numpy(),
+        ))
+
+
+======================================================================
+# NOTEBOOK: 4.2 - Analytics - Geospatial Diagnostics and Q1 Publication Figures.ipynb
+======================================================================
+
+# --- Code Cell 1 ---
+# ── Environment & Path Setup ───────────────────────────────────────────────
+import os
+import sys
+from pathlib import Path
+
+try:
+    import google.colab
+    IN_COLAB = True
+    from google.colab import drive
+    drive.mount("/content/drive", force_remount=True)
+except ImportError:
+    IN_COLAB = False
+
+if IN_COLAB:
+    _root = Path("/content/drive/MyDrive/Projetos/QC-VORONOI")
+else:
+    _root = Path.cwd().parent if Path.cwd().name in ("notebooks", "src", "scripts") else Path.cwd()
+
+for _p in [_root / "src", _root / "src" / "qc_voronoi"]:
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from qc_voronoi.utils.env import setup_environment
+
+NOTEBOOK_NAME = "4.2 - Analytics - Geospatial Diagnostics and Q1 Publication Figures.ipynb"
+env = setup_environment(notebook_name=NOTEBOOK_NAME)
+
+DATA_PROCESSED = Path(env["DATA_PROCESSED"])
+UNIPLU_HQ_DIR  = Path(env["UNIPLU_HQ_DIR"])
+UNIPLU_RAW_DIR = Path(env["UNIPLU_RAW_DIR"])
+RESULTS_DIR    = Path(env["RESULTS_DIR"])
+FIGURES_DIR    = Path(env["FIGURES_DIR"])
+
+print(f"Run mode      : {'Colab' if IN_COLAB else 'Local'}")
+print(f"PROJECT_ROOT  : {env['PROJECT_ROOT']}")
+print(f"UNIPLU_HQ_DIR : {UNIPLU_HQ_DIR}")
+print(f"UNIPLU_RAW_DIR: {UNIPLU_RAW_DIR}")
+
+
+# --- Code Cell 3 ---
+from qc_voronoi.data.io_parquet import load_table
+from qc_voronoi.qc.spatial import compute_confusion_matrix
+from qc_voronoi.visualization.plots import plot_confusion_matrix, plot_station_map
+
+df_info_raw = load_table("table_info_raw", DATA_PROCESSED)
+df_test_eval = load_table("heldout_test_2024_2025_predictions", RESULTS_DIR)
+
+if not df_test_eval.empty:
+    cm = compute_confusion_matrix(
+        df_test_eval["predicted_quality"].tolist(),
+        df_test_eval["true_quality"].tolist(),
+    )
+    plot_confusion_matrix((cm.tp, cm.fp, cm.tn, cm.fn), filename="fig_heldout_confusion_matrix")
+
+    labels = df_test_eval[["gauge_code", "predicted_quality"]].drop_duplicates("gauge_code").rename(
+        columns={"predicted_quality": "true_quality"}
+    )
+    plot_station_map(df_info_raw, quality_labels=labels, filename="fig_heldout_spatial_diagnostic")
+

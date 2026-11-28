@@ -1,0 +1,3 @@
+Notebook: 3.1 - Optimization - P1 and P2 Fine-Tuning (2014-2023 Temporal CV).ipynb
+Phase: 3 - Parameter Optimization
+Purpose: Strictly within the 2014-2023 Stage 1 calibration split (holding out 2024-2025), perform grid search over upper/lower multipliers (P1, P2) by evaluating UNIPLU-RAW (Telemetria) against UNIPLU-HQ (CEMADEN) reference meshes, persisting p1_p2_calibration_2014_2023.parquet and exporting Q1 F1 sensitivity heatmaps and curves.

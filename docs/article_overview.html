@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QC-VORONOI — Automated Spatial Quality Control of Subdaily Rain Gauges</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --blue: #0072B2;     /* Okabe-Ito Blue */
+      --green: #009E73;    /* Okabe-Ito Bluish Green */
+      --orange: #E69F00;   /* Okabe-Ito Orange */
+      --vermillion: #D55E00;/* Okabe-Ito Vermillion */
+      --sky: #56B4E9;      /* Okabe-Ito Sky Blue */
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #0b2545 0%, #004e7c 60%, #0072B2 100%);
+      color: #ffffff;
+      padding: 4rem 1.5rem 3.5rem;
+      border-bottom: 4px solid var(--green);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #bae6fd;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+      line-height: 1.2;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      max-width: 900px;
+    }
+
+    .subtitle {
+      font-size: 1.08rem;
+      color: #e2e8f0;
+      max-width: 820px;
+      margin-bottom: 1.75rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 0.32rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    main {
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    section {
+      margin-bottom: 2.75rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #0b2545;
+      margin-bottom: 1rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.45rem;
+    }
+
+    p {
+      color: var(--muted);
+      margin-bottom: 0.85rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-accent-blue { border-top: 4px solid var(--blue); }
+    .card-accent-green { border-top: 4px solid var(--green); }
+    .card-accent-orange { border-top: 4px solid var(--orange); }
+    .card-accent-red { border-top: 4px solid var(--vermillion); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi .val {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--blue);
+      line-height: 1.15;
+    }
+
+    .kpi .lbl {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+      font-weight: 600;
+    }
+
+    .formula-box {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--blue);
+      padding: 0.9rem 1.1rem;
+      border-radius: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.92rem;
+      color: var(--text);
+      margin: 0.9rem 0;
+      overflow-x: auto;
+    }
+
+    .diagram-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .diagram-caption {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 0.75rem;
+      text-align: left;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 0.78rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #0b2545;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pill-hq { background: rgba(0, 158, 115, 0.14); color: #007052; }
+    .pill-lq { background: rgba(213, 94, 0, 0.14); color: #a34700; }
+    .pill-cal { background: rgba(0, 114, 178, 0.14); color: #005587; }
+
+    ul.clean {
+      padding-left: 1.2rem;
+      color: var(--muted);
+    }
+    ul.clean li { margin-bottom: 0.45rem; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: var(--surface);
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      header.hero { background: #0b2545 !important; -webkit-print-color-adjust: exact; }
+      .card, .diagram-wrap, table, .kpi { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Research Article Concept &amp; Experimental Architecture</div>
+    <h1>QC-VORONOI: Automated Spatial Quality Control of Subdaily Rainfall Gauges via Delaunay Point-Out Triangulation</h1>
+    <p class="subtitle">
+      An unsupervised, geometrically unbiased quality-control framework that classifies Brazilian subdaily tipping-bucket rain gauges
+      (<strong>CEMADEN</strong> and <strong>Telemetria</strong>, 2014–2025) into High Quality (<strong>HQ</strong>) and Low Quality (<strong>LQ</strong>)
+      by benchmarking storm-event statistics against enclosing <strong>UNIPLU-HQ</strong> Delaunay circumneighbors.
+    </p>
+    <div class="badges">
+      <span class="badge">Networks: CEMADEN &amp; Telemetria</span>
+      <span class="badge">Period: 2014–2025</span>
+      <span class="badge">Reference: UNIPLU-HQ (Mesh + Binary GT)</span>
+      <span class="badge">Target: UNIPLU-RAW (HQ + LQ)</span>
+      <span class="badge">Temporal Split: 2014–2023 Cal / 2024–2025 Test</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 1. The Problem -->
+  <section>
+    <h2>1. The Scientific Problem</h2>
+    <p>
+      Subdaily precipitation records (10–15 min resolution) are critical for flash-flood early warning, urban hydrology, and extreme-event modeling.
+      Yet automatic Tipping-Bucket Rain Gauges (TBRGs) frequently suffer from severe instrumental and operational faults that univariate rules fail to catch reliably:
+    </p>
+    <div class="grid-3">
+      <div class="card card-accent-red">
+        <h3>Funnel Clogging &amp; Stagnation</h3>
+        <p>Partially blocked funnels drip continuously, generating long runs of minimum tipping pulses (<code>0.2 mm</code>) during dry periods while neighbors report zero or intermittent rain.</p>
+      </div>
+      <div class="card card-accent-orange">
+        <h3>Electrical &amp; Mechanical Spikes</h3>
+        <p>Sensor bounce or electrical noise creates unphysical bursts exceeding <code>40 mm</code> within 10 minutes that distort extreme intensity-duration-frequency statistics.</p>
+      </div>
+      <div class="card card-accent-blue">
+        <h3>Manual QC Does Not Scale</h3>
+        <p>Double-blind visual inspection across thousands of gauges and multi-year subdaily archives is labor-prohibitive, motivating a transparent, automated spatial A-QCP.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Core Methodological Idea -->
+  <section>
+    <h2>2. Core Idea: Three-Level Delaunay Point-Out A-QCP</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Step-by-Step Classification Logic</h3>
+        <ul class="clean">
+          <li>
+            <strong>Event Discretization (MIT):</strong> Subdaily pulses (<code>&ge; 0.2 mm</code>) are grouped into discrete storm events (depth <code>&ge; 1.0 mm</code>) using Minimum Inter-event Times of <code>30 min</code>, <code>6 h</code>, and <code>24 h</code>, yielding four annual signatures: total rainfall, event count, mean intensity, and mean duration.
+          </li>
+          <li>
+            <strong>Level 1 — Physical-Climatological Gate:</strong> Immediately flags a station-year as <span class="pill pill-lq">LQ</span> if annual rainfall is outside <code>[300, 3000] mm</code>, any spike exceeds <code>40 mm</code>, or valid days fall below <code>300</code>.
+          </li>
+          <li>
+            <strong>Level 2 — Delaunay Point-Out Spatial Bounds:</strong> Builds a Delaunay triangulation exclusively from <code>UNIPLU-HQ</code> stations (removing the target gauge <code>s*</code> if present to prevent <em>self-leakage</em>). The 3 vertices of the enclosing simplex define local reference means <code>&mu;<sub>k</sub></code>, testing <code>P<sub>2</sub>&middot;&mu;<sub>k</sub> &le; X<sub>k</sub>(s*) &le; P<sub>1</sub>&middot;&mu;<sub>k</sub></code>.
+          </li>
+          <li>
+            <strong>Level 3 — Hybrid Majority Rule:</strong> Classifies a station-year as <span class="pill pill-hq">HQ</span> if at least <strong>3 of 4</strong> spatial factors pass, preventing false rejections caused by single-factor microclimatic variability.
+          </li>
+        </ul>
+        <div class="formula-box">
+          HQ if sum_{k=1..4} I( P2 * mu_k &lt;= X_k(s*) &lt;= P1 * mu_k ) &gt;= 3, else LQ
+        </div>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 440 310" width="100%" role="img" aria-label="Delaunay Point-Out Triangulation Schematic">
+          <rect x="0" y="0" width="440" height="310" rx="8" fill="#f8fafc" />
+          <!-- Outer mesh edges -->
+          <polygon points="75,65 215,40 135,175" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+          <polygon points="215,40 365,85 335,215" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+          <polygon points="135,175 335,215 215,275" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+          <polygon points="75,65 135,175 70,255" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+          <polygon points="135,175 70,255 215,275" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+
+          <!-- Enclosing Delaunay simplex -->
+          <polygon points="215,40 135,175 335,215" fill="rgba(0, 114, 178, 0.10)" stroke="#0072B2" stroke-width="2.5" />
+
+          <!-- Dashed vectors from target to 3 circumneighbors -->
+          <line x1="228" y1="145" x2="215" y2="40" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5,4" />
+          <line x1="228" y1="145" x2="135" y2="175" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5,4" />
+          <line x1="228" y1="145" x2="335" y2="215" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5,4" />
+
+          <!-- Auxiliary HQ nodes -->
+          <circle cx="75" cy="65" r="5" fill="#94a3b8" />
+          <circle cx="365" cy="85" r="5" fill="#94a3b8" />
+          <circle cx="70" cy="255" r="5" fill="#94a3b8" />
+          <circle cx="215" cy="275" r="5" fill="#94a3b8" />
+
+          <!-- 3 Enclosing UNIPLU-HQ vertices -->
+          <circle cx="215" cy="40" r="8" fill="#009E73" stroke="#ffffff" stroke-width="2" />
+          <circle cx="135" cy="175" r="8" fill="#009E73" stroke="#ffffff" stroke-width="2" />
+          <circle cx="335" cy="215" r="8" fill="#009E73" stroke="#ffffff" stroke-width="2" />
+
+          <!-- Target station s* from UNIPLU-RAW -->
+          <circle cx="228" cy="145" r="9" fill="#D55E00" stroke="#ffffff" stroke-width="2" />
+
+          <!-- Labels -->
+          <text x="228" y="34" font-size="12" font-weight="700" fill="#007052">HQ Vertex v1</text>
+          <text x="58" y="196" font-size="12" font-weight="700" fill="#007052">HQ Vertex v2</text>
+          <text x="345" y="220" font-size="12" font-weight="700" fill="#007052">HQ Vertex v3</text>
+          <text x="242" y="142" font-size="12" font-weight="800" fill="#a34700">Target s* (RAW)</text>
+          <text x="242" y="157" font-size="10.5" fill="#475569">(excluded from mesh)</text>
+        </svg>
+        <p class="diagram-caption">
+          <strong>Figure 1 — Delaunay Point-Out Geometry:</strong> The target station <em>s*</em> from <code>UNIPLU-RAW</code>
+          is excluded from the <code>UNIPLU-HQ</code> vertex set prior to triangulation. The three vertices
+          (<em>v</em><sub>1</sub>, <em>v</em><sub>2</sub>, <em>v</em><sub>3</sub>) of the enclosing simplex provide geometrically balanced,
+          omnidirectional reference statistics without directional clustering bias.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Experimental Architecture & Temporal Hygiene -->
+  <section>
+    <h2>3. End-to-End Article Workflow &amp; Two-Stage Experimental Design</h2>
+    <div class="diagram-wrap" style="margin-bottom: 1.5rem;">
+      <svg viewBox="0 0 960 330" width="100%" role="img" aria-label="End-to-End QC-VORONOI Two-Stage Methodology Pipeline">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="960" height="330" rx="10" fill="#f8fafc" />
+
+        <!-- Stage Boxes -->
+        <!-- 1. Ingestion -->
+        <rect x="18" y="30" width="165" height="125" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="2" />
+        <rect x="18" y="30" width="165" height="28" rx="8" fill="#0072B2" />
+        <text x="100" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">1. Raw Ingestion (&ge;2014)</text>
+        <text x="100" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#007052">UNIPLU-HQ</text>
+        <text x="100" y="93" text-anchor="middle" font-size="10" fill="#475569">Ref Mesh + Binary GT</text>
+        <line x1="34" y1="104" x2="167" y2="104" stroke="#e2e8f0" stroke-width="1" />
+        <text x="100" y="121" text-anchor="middle" font-size="11" font-weight="700" fill="#a34700">UNIPLU-RAW</text>
+        <text x="100" y="136" text-anchor="middle" font-size="10" fill="#475569">CEMADEN &amp; Telemetria</text>
+
+        <!-- Arrow 1->2 -->
+        <line x1="183" y1="92" x2="213" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- 2. MIT Events -->
+        <rect x="215" y="30" width="165" height="125" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="2" />
+        <rect x="215" y="30" width="165" height="28" rx="8" fill="#0072B2" />
+        <text x="297" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">2. Event Discretization</text>
+        <text x="297" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">Pulses &ge; 0.2 mm</text>
+        <text x="297" y="95" text-anchor="middle" font-size="10.5" fill="#0f172a">MIT: 30m, 6h, 24h</text>
+        <text x="297" y="112" text-anchor="middle" font-size="10.5" fill="#0f172a">Event depth &ge; 1.0 mm</text>
+        <text x="297" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="#0072B2">4 Annual Signatures</text>
+
+        <!-- Arrow 2->3 -->
+        <line x1="380" y1="92" x2="410" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- 3. Level 1 Gate -->
+        <rect x="412" y="30" width="160" height="125" rx="8" fill="#ffffff" stroke="#E69F00" stroke-width="2" />
+        <rect x="412" y="30" width="160" height="28" rx="8" fill="#E69F00" />
+        <text x="492" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">3. Level 1 Gate</text>
+        <text x="492" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">300 &le; Rain &le; 3000 mm</text>
+        <text x="492" y="96" text-anchor="middle" font-size="10.5" fill="#0f172a">Max spike &le; 40 mm</text>
+        <text x="492" y="114" text-anchor="middle" font-size="10.5" fill="#0f172a">Valid days &ge; 300</text>
+        <text x="492" y="136" text-anchor="middle" font-size="10" font-weight="700" fill="#a34700">Fail &rarr; Immediate LQ</text>
+
+        <!-- Arrow 3->4 -->
+        <line x1="572" y1="92" x2="602" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- 4. Level 2 & 3 Spatial QC -->
+        <rect x="604" y="30" width="165" height="125" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="2" />
+        <rect x="604" y="30" width="165" height="28" rx="8" fill="#009E73" />
+        <text x="686" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">4. Level 2 &amp; 3 Spatial QC</text>
+        <text x="686" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">Delaunay Point-Out</text>
+        <text x="686" y="95" text-anchor="middle" font-size="10.5" fill="#0f172a">(target excluded)</text>
+        <text x="686" y="113" text-anchor="middle" font-size="10.5" fill="#0f172a">P2&middot;&mu; &le; X &le; P1&middot;&mu;</text>
+        <text x="686" y="134" text-anchor="middle" font-size="10" font-weight="700" fill="#007052">HQ if &ge; 3/4 factors</text>
+
+        <!-- Arrow 4->5 -->
+        <line x1="769" y1="92" x2="799" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- 5. Outputs -->
+        <rect x="801" y="30" width="141" height="125" rx="8" fill="#ffffff" stroke="#0b2545" stroke-width="2" />
+        <rect x="801" y="30" width="141" height="28" rx="8" fill="#0b2545" />
+        <text x="871" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">5. Q1 Validation</text>
+        <text x="871" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">Bootstrap 95% CI</text>
+        <text x="871" y="96" text-anchor="middle" font-size="10.5" fill="#0f172a">McNemar &amp; Perm.</text>
+        <text x="871" y="114" text-anchor="middle" font-size="10.5" fill="#0f172a">Convex-Hull Cov.</text>
+        <text x="871" y="134" text-anchor="middle" font-size="10" font-weight="700" fill="#0b2545">Dist. Decay (km)</text>
+
+        <!-- Bottom Two-Stage Hygiene Banner -->
+        <rect x="18" y="190" width="445" height="118" rx="8" fill="rgba(0, 114, 178, 0.08)" stroke="#0072B2" stroke-width="1.8" />
+        <text x="34" y="214" font-size="12" font-weight="800" fill="#005587">Stage 1: Cross-Network Calibration (2014–2023)</text>
+        <text x="34" y="236" font-size="11" fill="#0f172a">&bull; Reference Mesh: UNIPLU-HQ (CEMADEN only)</text>
+        <text x="34" y="255" font-size="11" fill="#0f172a">&bull; Evaluated Targets: UNIPLU-RAW (Telemetria HQ + LQ)</text>
+        <text x="34" y="274" font-size="11" fill="#0f172a">&bull; Tunes (P1, P2, MIT) with zero same-network leakage</text>
+        <text x="34" y="295" font-size="10.5" font-weight="700" fill="#0072B2">Output: Frozen (P1*, P2*, MIT*)</text>
+
+        <line x1="463" y1="249" x2="495" y2="249" stroke="#0b2545" stroke-width="2.5" marker-end="url(#arrow)" />
+
+        <rect x="497" y="190" width="445" height="118" rx="8" fill="rgba(0, 158, 115, 0.08)" stroke="#009E73" stroke-width="1.8" />
+        <text x="513" y="214" font-size="12" font-weight="800" fill="#007052">Stage 2: Multi-Network Held-Out Test (2024–2025)</text>
+        <text x="513" y="236" font-size="11" fill="#0f172a">&bull; Reference Mesh: UNIPLU-HQ (CEMADEN + Telemetria, point-out)</text>
+        <text x="513" y="255" font-size="11" fill="#0f172a">&bull; Evaluated Targets: UNIPLU-RAW (CEMADEN + Telemetria)</text>
+        <text x="513" y="274" font-size="11" fill="#0f172a">&bull; Single-pass out-of-sample evaluation (frozen parameters)</text>
+        <text x="513" y="295" font-size="10.5" font-weight="700" fill="#007052">Output: Stratified Metrics (ALL / CEMADEN / Telemetria)</text>
+      </svg>
+      <p class="diagram-caption">
+        <strong>Figure 2 — End-to-End QC-VORONOI Methodology &amp; Two-Stage Protocol:</strong> Subdaily records (&ge; 2014) pass through MIT event discretization, Level 1 physical screening, and Level 2–3 Delaunay Point-Out classification, with strict separation between Stage 1 cross-network calibration (2014–2023) and Stage 2 multi-network held-out testing (2024–2025).
+      </p>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Dataset / Partition</th>
+          <th>Scientific Role in Validation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>UNIPLU-HQ</strong></td>
+          <td>Quality-screened subdaily stations (<code>year &ge; 2014</code>)</td>
+          <td><strong>Dual role:</strong> (1) supplies Delaunay reference mesh vertices (<em>point-out</em>), and (2) defines binary Ground Truth by <code>(gauge_code, year)</code> (<span class="pill pill-hq">HQ</span> if present, <span class="pill pill-lq">LQ</span> otherwise).</td>
+        </tr>
+        <tr>
+          <td><strong>UNIPLU-RAW</strong></td>
+          <td>Unfiltered CEMADEN &amp; Telemetria telemetry (<code>year &ge; 2014</code>)</td>
+          <td>Evaluation target containing both HQ and LQ gauges, classified end-to-end by Levels 1–3 and scored against UNIPLU-HQ.</td>
+        </tr>
+        <tr>
+          <td><strong>Stage 1: Cross-Network Calibration</strong></td>
+          <td><span class="pill pill-cal">2014–2023</span> (10 years)</td>
+          <td><strong>Zero same-network leakage:</strong> <code>UNIPLU-HQ (CEMADEN)</code> forms the Delaunay mesh to evaluate <code>UNIPLU-RAW (Telemetria)</code> against <code>UNIPLU-HQ (Telemetria)</code>, tuning <code>P<sub>1</sub></code>, <code>P<sub>2</sub></code>, and <code>MIT</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Stage 2: Multi-Network Held-Out Test</strong></td>
+          <td><span class="pill pill-hq">2024–2025</span> (2 years)</td>
+          <td>Evaluated strictly once after freezing parameters across <strong>both networks (CEMADEN &amp; Telemetria)</strong>, reporting stratified metrics, convex-hull coverage, <code>mean_neighbor_dist_km</code>, Bootstrap 95% CIs, McNemar, and Permutation tests.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 4. Pilot Baseline & Statistical Rigor -->
+  <section>
+    <h2>4. Pilot Benchmark Highlights (2023 CEMADEN Baseline) &amp; Next Phase</h2>
+    <p>
+      Preliminary validation on the 2023 CEMADEN pilot (3,440 gauges; 99.4% enclosed by Delaunay simplices) established strong baseline separability,
+      which the refactored pipeline now generalizes across the full 2014–2025 CEMADEN + Telemetria archive:
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="val">99.4%</div>
+        <div class="lbl">Delaunay Simplex Coverage (3,419 / 3,440)</div>
+      </div>
+      <div class="kpi">
+        <div class="val">30 min</div>
+        <div class="lbl">Optimal MIT Threshold</div>
+      </div>
+      <div class="kpi">
+        <div class="val">0.71</div>
+        <div class="lbl">Pilot F1-Score (P1=1.60, P2=0.80)</div>
+      </div>
+      <div class="kpi">
+        <div class="val">79% / 86%</div>
+        <div class="lbl">Pilot Accuracy / Recall (Hybrid)</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 1.5rem;">
+      <div class="card card-accent-green">
+        <h3>Key Scientific Contributions</h3>
+        <ul class="clean">
+          <li><strong>Zero Self-Leakage Geometry:</strong> Point-out Delaunay exclusion guarantees every target gauge is judged solely by independent surrounding HQ stations.</li>
+          <li><strong>Interpretable Event Physics:</strong> Operates directly on rainfall depth, event frequency, intensity, and duration rather than opaque black-box weights.</li>
+          <li><strong>Cross-Network Generalization:</strong> Explicitly contrasts dense urban <code>CEMADEN</code> (10-min) against sparser hydrological <code>Telemetria</code> (15-min) stations.</li>
+        </ul>
+      </div>
+      <div class="card card-accent-blue">
+        <h3>Q1 Statistical &amp; Editorial Rigor</h3>
+        <ul class="clean">
+          <li><strong>Uncertainty Quantification:</strong> 5,000-iteration Bootstrap 95% CIs for F1, Precision, Recall, and Accuracy.</li>
+          <li><strong>Paired Hypothesis Testing:</strong> McNemar's test comparing the 4-factor hybrid vote against single-factor baselines, plus 5,000-permutation significance tests.</li>
+          <li><strong>Reproducible Pipeline:</strong> 4-phase Snappy Parquet pipeline (<code>src/qc_voronoi/</code> + <code>notebooks/</code>) exporting 600 DPI LZW TIFF &amp; vector PDF figures.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  QC-VORONOI Research Project &mdash; PPGECAM / UFPB &bull; Automated Quality Control for Brazilian Subdaily Rainfall Networks (2014–2025)
+</footer>
+
+</body>
+</html>

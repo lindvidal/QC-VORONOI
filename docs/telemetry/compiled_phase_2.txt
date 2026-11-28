@@ -1,0 +1,179 @@
+=== QC-VORONOI: Phase 2 - Spatial Quality Control ===
+Compiled on: 2026-11-28T15:28:15.910753
+
+======================================================================
+# NOTEBOOK: 2.1 - Quality Control - Delaunay Point-Out Reference Mapping.ipynb
+======================================================================
+
+# --- Code Cell 1 ---
+# ── Environment & Path Setup ───────────────────────────────────────────────
+import os
+import sys
+from pathlib import Path
+
+try:
+    import google.colab
+    IN_COLAB = True
+    from google.colab import drive
+    drive.mount("/content/drive", force_remount=True)
+except ImportError:
+    IN_COLAB = False
+
+if IN_COLAB:
+    _root = Path("/content/drive/MyDrive/Projetos/QC-VORONOI")
+else:
+    _root = Path.cwd().parent if Path.cwd().name in ("notebooks", "src", "scripts") else Path.cwd()
+
+for _p in [_root / "src", _root / "src" / "qc_voronoi"]:
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from qc_voronoi.utils.env import setup_environment
+
+NOTEBOOK_NAME = "2.1 - Quality Control - Delaunay Point-Out Reference Mapping.ipynb"
+env = setup_environment(notebook_name=NOTEBOOK_NAME)
+
+DATA_PROCESSED = Path(env["DATA_PROCESSED"])
+UNIPLU_HQ_DIR  = Path(env["UNIPLU_HQ_DIR"])
+UNIPLU_RAW_DIR = Path(env["UNIPLU_RAW_DIR"])
+RESULTS_DIR    = Path(env["RESULTS_DIR"])
+FIGURES_DIR    = Path(env["FIGURES_DIR"])
+
+print(f"Run mode      : {'Colab' if IN_COLAB else 'Local'}")
+print(f"PROJECT_ROOT  : {env['PROJECT_ROOT']}")
+print(f"UNIPLU_HQ_DIR : {UNIPLU_HQ_DIR}")
+print(f"UNIPLU_RAW_DIR: {UNIPLU_RAW_DIR}")
+
+
+# --- Code Cell 3 ---
+import numpy as np
+import pandas as pd
+from scipy.spatial import Delaunay
+from shapely.geometry import Point
+
+from qc_voronoi.config import CALIBRATION_REF_NETWORKS, CALIBRATION_TARGET_NETWORKS
+from qc_voronoi.data.io_parquet import load_table, write_parquet_table
+from qc_voronoi.qc.spatial import find_delaunay_neighbors, haversine_km
+
+df_hq_props = load_table("hq_annual_props", DATA_PROCESSED)
+df_raw_props = load_table("raw_annual_props", DATA_PROCESSED)
+
+hq_ref_stage1 = df_hq_props[df_hq_props["network"].isin(CALIBRATION_REF_NETWORKS)]
+raw_tgt_stage1 = df_raw_props[df_raw_props["network"].isin(CALIBRATION_TARGET_NETWORKS)]
+
+neighbor_rows = []
+for year_val, raw_yr in raw_tgt_stage1[["gauge_code", "year", "latitude", "longitude"]].drop_duplicates().groupby("year"):
+    hq_yr = hq_ref_stage1[hq_ref_stage1["year"] == year_val][["gauge_code", "latitude", "longitude"]].drop_duplicates().dropna()
+    for _, row in raw_yr.dropna(subset=["latitude", "longitude"]).iterrows():
+        target_code = str(row["gauge_code"])
+        ref_pts = hq_yr[hq_yr["gauge_code"].astype(str) != target_code].reset_index(drop=True)
+        if len(ref_pts) < 3:
+            continue
+        coords = ref_pts[["longitude", "latitude"]].to_numpy(dtype=float)
+        tri = Delaunay(coords)
+        neighbors = find_delaunay_neighbors(
+            Point(row["longitude"], row["latitude"]),
+            ref_pts.rename(columns={"latitude": "lat", "longitude": "long"}),
+            coords,
+            tri,
+        )
+        dists = []
+        for nc in neighbors:
+            m = ref_pts[ref_pts["gauge_code"].astype(str) == str(nc)]
+            if not m.empty:
+                dists.append(haversine_km(float(row["latitude"]), float(row["longitude"]), float(m.iloc[0]["latitude"]), float(m.iloc[0]["longitude"])))
+        neighbor_rows.append({
+            "gauge_code": target_code,
+            "year": int(year_val),
+            "neighbor_1": neighbors[0] if len(neighbors) == 3 else None,
+            "neighbor_2": neighbors[1] if len(neighbors) == 3 else None,
+            "neighbor_3": neighbors[2] if len(neighbors) == 3 else None,
+            "mean_neighbor_dist_km": float(np.mean(dists)) if dists else np.nan,
+            "is_boundary": len(neighbors) < 3,
+        })
+
+df_neighbors = pd.DataFrame(neighbor_rows)
+if not df_neighbors.empty:
+    cov_pct = (1.0 - df_neighbors["is_boundary"].mean()) * 100.0
+    print(f"Stage 1 (CEMADEN HQ -> Telemetria RAW) convex-hull coverage: {cov_pct:.2f}%")
+    write_parquet_table(df_neighbors, DATA_PROCESSED, "delaunay_neighbors_hq_ref")
+
+
+======================================================================
+# NOTEBOOK: 2.2 - Quality Control - Spatial Property Evaluation (HQ vs LQ).ipynb
+======================================================================
+
+# --- Code Cell 1 ---
+# ── Environment & Path Setup ───────────────────────────────────────────────
+import os
+import sys
+from pathlib import Path
+
+try:
+    import google.colab
+    IN_COLAB = True
+    from google.colab import drive
+    drive.mount("/content/drive", force_remount=True)
+except ImportError:
+    IN_COLAB = False
+
+if IN_COLAB:
+    _root = Path("/content/drive/MyDrive/Projetos/QC-VORONOI")
+else:
+    _root = Path.cwd().parent if Path.cwd().name in ("notebooks", "src", "scripts") else Path.cwd()
+
+for _p in [_root / "src", _root / "src" / "qc_voronoi"]:
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from qc_voronoi.utils.env import setup_environment
+
+NOTEBOOK_NAME = "2.2 - Quality Control - Spatial Property Evaluation (HQ vs LQ).ipynb"
+env = setup_environment(notebook_name=NOTEBOOK_NAME)
+
+DATA_PROCESSED = Path(env["DATA_PROCESSED"])
+UNIPLU_HQ_DIR  = Path(env["UNIPLU_HQ_DIR"])
+UNIPLU_RAW_DIR = Path(env["UNIPLU_RAW_DIR"])
+RESULTS_DIR    = Path(env["RESULTS_DIR"])
+FIGURES_DIR    = Path(env["FIGURES_DIR"])
+
+print(f"Run mode      : {'Colab' if IN_COLAB else 'Local'}")
+print(f"PROJECT_ROOT  : {env['PROJECT_ROOT']}")
+print(f"UNIPLU_HQ_DIR : {UNIPLU_HQ_DIR}")
+print(f"UNIPLU_RAW_DIR: {UNIPLU_RAW_DIR}")
+
+
+# --- Code Cell 3 ---
+from qc_voronoi.config import MITS_MINUTES
+from qc_voronoi.data.io_parquet import load_table, write_parquet_table
+from qc_voronoi.qc.spatial import evaluate_raw_against_hq, stratified_confusion_by_network
+
+df_info_hq = load_table("table_info_hq", DATA_PROCESSED)
+df_info_raw = load_table("table_info_raw", DATA_PROCESSED)
+df_hq_props = load_table("hq_annual_props", DATA_PROCESSED)
+df_raw_props = load_table("raw_annual_props", DATA_PROCESSED)
+df_hq_gt = load_table("hq_ground_truth", DATA_PROCESSED)
+
+P1_BASELINE = 1.60
+P2_BASELINE = 0.80
+
+eval_frames = []
+for mit_val in MITS_MINUTES:
+    df_eval = evaluate_raw_against_hq(
+        df_raw_events=df_raw_props,
+        df_hq_events=df_hq_props,
+        df_hq_gt=df_hq_gt,
+        gauge_info_hq=df_info_hq,
+        gauge_info_raw=df_info_raw,
+        mit_minutes=mit_val,
+        p1=P1_BASELINE,
+        p2=P2_BASELINE,
+    )
+    if not df_eval.empty:
+        eval_frames.append(df_eval)
+
+df_qc_eval = __import__("pandas").concat(eval_frames, ignore_index=True) if eval_frames else __import__("pandas").DataFrame()
+if not df_qc_eval.empty:
+    write_parquet_table(df_qc_eval, RESULTS_DIR, "qc_raw_evaluation_baseline")
+    print(stratified_confusion_by_network(df_qc_eval[df_qc_eval["mit_minutes"] == 30]))
+

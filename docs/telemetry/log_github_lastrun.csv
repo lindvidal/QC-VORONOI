@@ -1,0 +1,9 @@
+Hash|Date|Author|Message
+d1b7a26|2026-11-28|Lindemberg Vidal|v0008 - Telemetry sync for v0007 refactoring and documentation update
+58abd0a|2026-11-28|Lindemberg Vidal|v0007 - Refactor QC-VORONOI to 4-phase Parquet architecture, two-stage UNIPLU-HQ protocol, English docs, and Q1 literature
+d6201b5|2026-10-06|Lindemberg Vidal|v0006 - Standardize Phase 2 notebooks prefix to Quality Control
+e465bfb|2026-10-06|Lindemberg Vidal|v0005 - Update and categorize .gitignore rules
+bc6dac8|2026-10-06|Lindemberg Vidal|v0004 - Standardize commit messages to ordinal v0000 format
+7ad1594|2026-10-06|Lindemberg Vidal|v0003 - Add auto-commit and push policy rule
+7154d3d|2026-10-06|Lindemberg Vidal|v0002 - Implement multi-stage notebook suite, UNIPLU parquet loader, and governance services
+b70ffa5|2026-07-11|Lindemberg Vidal|v0001 - Initial QC-VORONOI project scaffold

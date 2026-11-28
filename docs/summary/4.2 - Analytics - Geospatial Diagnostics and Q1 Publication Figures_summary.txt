@@ -1,0 +1,3 @@
+Notebook: 4.2 - Analytics - Geospatial Diagnostics and Q1 Publication Figures.ipynb
+Phase: 4 - Statistical Analytics and Validation
+Purpose: Generate Elsevier Q1 publication figures (600 DPI RGB LZW .tiff, vector .pdf, and 300 DPI .png) for the 2024-2025 held-out confusion matrix and spatial HQ/LQ diagnostic map under outputs/figures/manuscript/.

@@ -1,0 +1,3 @@
+Notebook: 1.1 - Data Engineering - UNIPLU-HQ and UNIPLU-RAW Ingestion.ipynb
+Phase: 1 - Data Engineering
+Purpose: Ingest station metadata from UNIPLU-HQ and UNIPLU-RAW (year >= 2014, CEMADEN & Telemetria), construct the canonical (gauge_code, year) binary Ground Truth (hq_ground_truth.parquet), summarize yearly coverage, and persist table_info_hq.parquet, table_info_raw.parquet, and coverage_summary.parquet under data/processed/.

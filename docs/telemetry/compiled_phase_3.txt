@@ -1,0 +1,183 @@
+=== QC-VORONOI: Phase 3 - Parameter Optimization ===
+Compiled on: 2026-11-28T15:28:15.910753
+
+======================================================================
+# NOTEBOOK: 3.1 - Optimization - P1 and P2 Fine-Tuning (2014-2023 Temporal CV).ipynb
+======================================================================
+
+# --- Code Cell 1 ---
+# ── Environment & Path Setup ───────────────────────────────────────────────
+import os
+import sys
+from pathlib import Path
+
+try:
+    import google.colab
+    IN_COLAB = True
+    from google.colab import drive
+    drive.mount("/content/drive", force_remount=True)
+except ImportError:
+    IN_COLAB = False
+
+if IN_COLAB:
+    _root = Path("/content/drive/MyDrive/Projetos/QC-VORONOI")
+else:
+    _root = Path.cwd().parent if Path.cwd().name in ("notebooks", "src", "scripts") else Path.cwd()
+
+for _p in [_root / "src", _root / "src" / "qc_voronoi"]:
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from qc_voronoi.utils.env import setup_environment
+
+NOTEBOOK_NAME = "3.1 - Optimization - P1 and P2 Fine-Tuning (2014-2023 Temporal CV).ipynb"
+env = setup_environment(notebook_name=NOTEBOOK_NAME)
+
+DATA_PROCESSED = Path(env["DATA_PROCESSED"])
+UNIPLU_HQ_DIR  = Path(env["UNIPLU_HQ_DIR"])
+UNIPLU_RAW_DIR = Path(env["UNIPLU_RAW_DIR"])
+RESULTS_DIR    = Path(env["RESULTS_DIR"])
+FIGURES_DIR    = Path(env["FIGURES_DIR"])
+
+print(f"Run mode      : {'Colab' if IN_COLAB else 'Local'}")
+print(f"PROJECT_ROOT  : {env['PROJECT_ROOT']}")
+print(f"UNIPLU_HQ_DIR : {UNIPLU_HQ_DIR}")
+print(f"UNIPLU_RAW_DIR: {UNIPLU_RAW_DIR}")
+
+
+# --- Code Cell 3 ---
+import pandas as pd
+
+from qc_voronoi.config import (
+    CALIBRATION_REF_NETWORKS,
+    CALIBRATION_TARGET_NETWORKS,
+    P1_VALUES,
+    P2_VALUES,
+)
+from qc_voronoi.data.io_parquet import load_table, write_parquet_table
+from qc_voronoi.qc.spatial import fine_tune_p1_p2
+from qc_voronoi.qc.validation import split_temporal_partitions
+from qc_voronoi.visualization.plots import plot_f1_curve, plot_qc_f1_heatmap
+
+df_info_hq = load_table("table_info_hq", DATA_PROCESSED)
+df_info_raw = load_table("table_info_raw", DATA_PROCESSED)
+df_info = pd.concat([df_info_hq, df_info_raw], ignore_index=True).drop_duplicates(subset=["gauge_code"])
+
+df_hq_props = load_table("hq_annual_props", DATA_PROCESSED)
+df_raw_props = load_table("raw_annual_props", DATA_PROCESSED)
+df_hq_gt = load_table("hq_ground_truth", DATA_PROCESSED)
+
+raw_cal, _ = split_temporal_partitions(df_raw_props)
+hq_cal, _ = split_temporal_partitions(df_hq_props)
+
+cal_years = sorted(raw_cal["year"].unique())
+target_year = cal_years[-1]
+ref_years = [y for y in cal_years if y != target_year] or cal_years
+
+df_tuning = fine_tune_p1_p2(
+    df_events=raw_cal,
+    df_quality=df_hq_gt,
+    gauge_info=df_info,
+    mit_minutes=30,
+    target_year=target_year,
+    reference_years=ref_years,
+    df_reference_events=hq_cal,
+    ref_networks=CALIBRATION_REF_NETWORKS,
+    target_networks=CALIBRATION_TARGET_NETWORKS,
+)
+
+if not df_tuning.empty:
+    write_parquet_table(df_tuning, RESULTS_DIR, "p1_p2_calibration_2014_2023")
+    print(df_tuning.sort_values("f1", ascending=False).head(5))
+    plot_qc_f1_heatmap(df_tuning, mit_minutes=30, filename="fig_calibration_f1_heatmap_mit30")
+    plot_f1_curve(df_tuning, P1_VALUES, P2_VALUES, mit=30, filename="fig_calibration_f1_curve_mit30")
+
+
+======================================================================
+# NOTEBOOK: 3.2 - Optimization - Multi-MIT and Hybrid Factor Selection.ipynb
+======================================================================
+
+# --- Code Cell 1 ---
+# ── Environment & Path Setup ───────────────────────────────────────────────
+import os
+import sys
+from pathlib import Path
+
+try:
+    import google.colab
+    IN_COLAB = True
+    from google.colab import drive
+    drive.mount("/content/drive", force_remount=True)
+except ImportError:
+    IN_COLAB = False
+
+if IN_COLAB:
+    _root = Path("/content/drive/MyDrive/Projetos/QC-VORONOI")
+else:
+    _root = Path.cwd().parent if Path.cwd().name in ("notebooks", "src", "scripts") else Path.cwd()
+
+for _p in [_root / "src", _root / "src" / "qc_voronoi"]:
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from qc_voronoi.utils.env import setup_environment
+
+NOTEBOOK_NAME = "3.2 - Optimization - Multi-MIT and Hybrid Factor Selection.ipynb"
+env = setup_environment(notebook_name=NOTEBOOK_NAME)
+
+DATA_PROCESSED = Path(env["DATA_PROCESSED"])
+UNIPLU_HQ_DIR  = Path(env["UNIPLU_HQ_DIR"])
+UNIPLU_RAW_DIR = Path(env["UNIPLU_RAW_DIR"])
+RESULTS_DIR    = Path(env["RESULTS_DIR"])
+FIGURES_DIR    = Path(env["FIGURES_DIR"])
+
+print(f"Run mode      : {'Colab' if IN_COLAB else 'Local'}")
+print(f"PROJECT_ROOT  : {env['PROJECT_ROOT']}")
+print(f"UNIPLU_HQ_DIR : {UNIPLU_HQ_DIR}")
+print(f"UNIPLU_RAW_DIR: {UNIPLU_RAW_DIR}")
+
+
+# --- Code Cell 3 ---
+import pandas as pd
+
+from qc_voronoi.config import (
+    CALIBRATION_REF_NETWORKS,
+    CALIBRATION_TARGET_NETWORKS,
+    MITS_MINUTES,
+)
+from qc_voronoi.data.io_parquet import load_table, write_parquet_table
+from qc_voronoi.qc.spatial import evaluate_raw_against_hq, stratified_confusion_by_network
+from qc_voronoi.qc.validation import split_temporal_partitions
+
+df_info_hq = load_table("table_info_hq", DATA_PROCESSED)
+df_info_raw = load_table("table_info_raw", DATA_PROCESSED)
+df_hq_props = load_table("hq_annual_props", DATA_PROCESSED)
+df_raw_props = load_table("raw_annual_props", DATA_PROCESSED)
+df_hq_gt = load_table("hq_ground_truth", DATA_PROCESSED)
+
+raw_cal, _ = split_temporal_partitions(df_raw_props)
+hq_cal, _ = split_temporal_partitions(df_hq_props)
+
+df_tuning = load_table("p1_p2_calibration_2014_2023", RESULTS_DIR)
+best_row = df_tuning.loc[df_tuning["f1"].idxmax()]
+BEST_P1, BEST_P2 = float(best_row["p1"]), float(best_row["p2"])
+print(f"Selected Stage 1 parameters: P1={BEST_P1}, P2={BEST_P2}")
+
+mit_summaries = []
+for mit_val in MITS_MINUTES:
+    ev = evaluate_raw_against_hq(
+        raw_cal, hq_cal, df_hq_gt, df_info_hq, df_info_raw,
+        mit_minutes=mit_val, p1=BEST_P1, p2=BEST_P2,
+        ref_networks=CALIBRATION_REF_NETWORKS,
+        target_networks=CALIBRATION_TARGET_NETWORKS,
+    )
+    if not ev.empty:
+        strat = stratified_confusion_by_network(ev)
+        strat["mit_minutes"] = mit_val
+        mit_summaries.append(strat)
+
+if mit_summaries:
+    df_mit_summary = pd.concat(mit_summaries, ignore_index=True)
+    write_parquet_table(df_mit_summary, RESULTS_DIR, "mit_selection_calibration_2014_2023")
+    print(df_mit_summary)
+

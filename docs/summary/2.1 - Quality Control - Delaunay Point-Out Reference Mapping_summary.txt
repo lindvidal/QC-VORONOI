@@ -1,0 +1,3 @@
+Notebook: 2.1 - Quality Control - Delaunay Point-Out Reference Mapping.ipynb
+Phase: 2 - Spatial Quality Control
+Purpose: Construct yearly Delaunay triangulations from UNIPLU-HQ (CEMADEN for Stage 1) with strict point-out self-exclusion (gauge_code != target_code), compute enclosing circumneighbors and mean_neighbor_dist_km via haversine_km(), report convex-hull coverage, and persist delaunay_neighbors_hq_ref.parquet under data/processed/.

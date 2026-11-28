@@ -1,0 +1,3 @@
+Notebook: 1.2 - Data Engineering - Rainfall Event Extraction and Valid Days.ipynb
+Phase: 1 - Data Engineering
+Purpose: Discretize subdaily precipitation pulses (>= PHYSICAL_LIMIT_MM = 0.2 mm) into discrete storm events across MITs (30, 360, 1439 min; depth >= 1.0 mm), count valid days per station-year, label UNIPLU-RAW targets with binary HQ/LQ Ground Truth via label_raw_with_hq_ground_truth(), and persist hq_annual_props.parquet and raw_annual_props.parquet under data/processed/.

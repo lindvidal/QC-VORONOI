@@ -5,6 +5,8 @@ __pycache__/
 .eggs/
 dist/
 build/
+.pytest_cache/
+.ruff_cache/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -17,31 +19,24 @@ build/
 *.swo
 *~
 
-# Data
+# Raw & Processed Data
 *.h5
 *.hdf5
 *.zip
 *.parquet
-src/data/UNIPLU/
-src/1 - Organized data/
-src/2 - Organized data gauge/
-src/3 - Shapefiles/
-src/data/parquet/
+data/raw/
+data/processed/
 .cache*/
 *.cache*
 
 # Generated Results & Figures
-src/4 - Figures/*
-!src/4 - Figures/.gitkeep
-src/5 - Results/*
-!src/5 - Results/.gitkeep
-src/results/*
-!src/results/.gitkeep
-src/figures/*
-!src/figures/.gitkeep
+outputs/
+!outputs/.gitkeep
+!outputs/figures/.gitkeep
+!outputs/results/.gitkeep
 
 # Pipeline Logs & Temporary
-src/pipeline.log
+*.log
 archive/
 */archive/
 
@@ -54,6 +49,5 @@ Thumbs.db
 venv/
 .venv/
 
-# Reference/Legacy Backup
-/old reference/
-
+# Legacy Reference
+experiments/archive/old_reference/

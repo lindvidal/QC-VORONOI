@@ -1,13 +1,9 @@
 import unittest
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from src.qc.spatial import ConfusionMatrix, compute_confusion_matrix
+from qc_voronoi.qc.spatial import ConfusionMatrix, compute_confusion_matrix
 
 
 class TestConfusionMatrix(unittest.TestCase):
-
     def test_empty_matrix(self):
         cm = ConfusionMatrix()
         self.assertEqual(cm.precision, 0.0)
@@ -61,7 +57,3 @@ class TestConfusionMatrix(unittest.TestCase):
         self.assertEqual(cm.fp, 1)
         self.assertEqual(cm.fn, 1)
         self.assertEqual(cm.tn, 1)
-
-
-if __name__ == "__main__":
-    unittest.main()

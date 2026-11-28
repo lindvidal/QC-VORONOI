@@ -1,0 +1,3 @@
+Notebook: 4.1 - Analytics - Held-Out Evaluation (2024-2025) and Statistical Tests.ipynb
+Phase: 4 - Statistical Analytics and Validation
+Purpose: Execute single-pass Stage 2 held-out evaluation on 2024-2025 using frozen Stage 1 parameters across both networks (CEMADEN and Telemetria), computing stratified confusion matrices (ALL / CEMADEN / Telemetria), 95% Bootstrap CIs, McNemar's test, and permutation tests, persisted under outputs/results/.

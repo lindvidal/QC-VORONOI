@@ -1,0 +1,3 @@
+Notebook: 2.2 - Quality Control - Spatial Property Evaluation (HQ vs LQ).ipynb
+Phase: 2 - Spatial Quality Control
+Purpose: Evaluate UNIPLU-RAW station-years through Level 1 physical-climatological pre-screening (300-3000 mm annual rainfall, <= 40 mm spike, >= 300 valid days) and Level 2/3 Delaunay Point-Out spatial classification against UNIPLU-HQ, persisting baseline results to outputs/results/qc_raw_evaluation_baseline.parquet.
