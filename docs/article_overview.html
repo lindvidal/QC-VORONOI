@@ -1,118 +1,233 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QC-VORONOI — Automated Spatial Quality Control of Subdaily Rain Gauges</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,400..600&family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-alt: #f1f5f9;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #e2e8f0;
-      --blue: #0072B2;     /* Okabe-Ito Blue */
-      --green: #009E73;    /* Okabe-Ito Bluish Green */
-      --orange: #E69F00;   /* Okabe-Ito Orange */
-      --vermillion: #D55E00;/* Okabe-Ito Vermillion */
-      --sky: #56B4E9;      /* Okabe-Ito Sky Blue */
-      --radius: 12px;
-      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      /* Typography — Visual Identity */
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'Geist Mono', Consolas, monospace;
+
+      /* Light Mode Palette (Default) */
+      --color-primary: #0F172A;
+      --color-primary-soft: #1E293B;
+      --color-secondary: #C2410C;
+      --color-secondary-soft: #D97706;
+      --color-tertiary: #0F766E;
+
+      --bg-page: #FAF9F6;
+      --bg-surface: #FFFFFF;
+      --bg-surface-alt: #F1F5F9;
+
+      --text-primary: #0F172A;
+      --text-muted: #475569;
+      --border-subtle: #E2E8F0;
+
+      /* Diagram & Semantic Tokens */
+      --diag-bg: #F8FAFC;
+      --diag-grid: #E2E8F0;
+      --diag-mesh: #94A3B8;
+      --diag-simplex-fill: rgba(15, 118, 110, 0.08);
+      --diag-stage1-fill: rgba(15, 118, 110, 0.07);
+      --diag-stage2-fill: rgba(194, 65, 12, 0.07);
+      --pill-hq-bg: rgba(15, 118, 110, 0.12);
+      --pill-hq-fg: #0F766E;
+      --pill-lq-bg: rgba(194, 65, 12, 0.12);
+      --pill-lq-fg: #C2410C;
+      --pill-cal-bg: rgba(217, 119, 6, 0.14);
+      --pill-cal-fg: #B45309;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="dark"] {
+      --color-primary: #F8FAFC;
+      --color-primary-soft: #E2E8F0;
+      --color-secondary: #FB923C;
+      --color-secondary-soft: #FBBF24;
+      --color-tertiary: #2DD4BF;
+
+      --bg-page: #0B1120;
+      --bg-surface: #1E293B;
+      --bg-surface-alt: #0F172A;
+
+      --text-primary: #F1F5F9;
+      --text-muted: #94A3B8;
+      --border-subtle: #334155;
+
+      --diag-bg: #0F172A;
+      --diag-grid: #1E293B;
+      --diag-mesh: #475569;
+      --diag-simplex-fill: rgba(45, 212, 191, 0.10);
+      --diag-stage1-fill: rgba(45, 212, 191, 0.09);
+      --diag-stage2-fill: rgba(251, 146, 60, 0.09);
+      --pill-hq-bg: rgba(45, 212, 191, 0.16);
+      --pill-hq-fg: #2DD4BF;
+      --pill-lq-bg: rgba(251, 146, 60, 0.16);
+      --pill-lq-fg: #FB923C;
+      --pill-cal-bg: rgba(251, 191, 36, 0.16);
+      --pill-cal-fg: #FBBF24;
+
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
       line-height: 1.65;
       font-size: 16px;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    h1, h2, .font-display {
+      font-family: var(--font-display);
+      font-variation-settings: "opsz" 36;
+      letter-spacing: -0.02em;
+    }
+
+    code, pre, .font-mono {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--bg-surface-alt);
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Hero */
     header.hero {
-      background: linear-gradient(135deg, #0b2545 0%, #004e7c 60%, #0072B2 100%);
-      color: #ffffff;
-      padding: 4rem 1.5rem 3.5rem;
-      border-bottom: 4px solid var(--green);
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #0F766E 135%);
+      color: #F8FAFC;
+      padding: 3.5rem 1.5rem 3rem;
+      border-bottom: 4px solid var(--color-secondary);
+      position: relative;
     }
 
     .container {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
     }
 
     .eyebrow {
       text-transform: uppercase;
       letter-spacing: 0.12em;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #bae6fd;
-      margin-bottom: 0.75rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #2DD4BF;
+      font-family: var(--font-mono);
+    }
+
+    .theme-toggle {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #F8FAFC;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      background: rgba(255, 255, 255, 0.2);
     }
 
     h1 {
-      font-size: clamp(1.85rem, 3.2vw, 2.65rem);
-      line-height: 1.2;
-      font-weight: 800;
+      font-size: clamp(1.9rem, 3.3vw, 2.75rem);
+      line-height: 1.18;
+      font-weight: 600;
       margin-bottom: 1rem;
-      max-width: 900px;
+      max-width: 920px;
+      color: #FFFFFF;
     }
 
     .subtitle {
-      font-size: 1.08rem;
-      color: #e2e8f0;
-      max-width: 820px;
-      margin-bottom: 1.75rem;
+      font-size: 1.06rem;
+      color: #E2E8F0;
+      max-width: 840px;
+      margin-bottom: 1.65rem;
     }
 
     .badges {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.6rem;
-    }
-
-    .badge {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      padding: 0.32rem 0.8rem;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: #ffffff;
-    }
-
-    main {
-      padding: 2.5rem 1.5rem 4rem;
-    }
-
-    section {
-      margin-bottom: 2.75rem;
-    }
-
-    h2 {
-      font-size: 1.45rem;
-      font-weight: 700;
-      color: #0b2545;
-      margin-bottom: 1rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 2px solid var(--border);
-      display: flex;
-      align-items: center;
       gap: 0.55rem;
     }
 
+    .badge {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 0.3rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #F8FAFC;
+      font-family: var(--font-mono);
+    }
+
+    main {
+      padding: 2.75rem 1.5rem 4rem;
+    }
+
+    section {
+      margin-bottom: 3rem;
+    }
+
+    h2 {
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: var(--color-primary);
+      margin-bottom: 1.1rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 2px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    h2 .sec-num {
+      color: var(--color-secondary);
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
     h3 {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--text);
+      font-size: 1.06rem;
+      font-weight: 600;
+      color: var(--text-primary);
       margin-bottom: 0.45rem;
     }
 
     p {
-      color: var(--muted);
-      margin-bottom: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.9rem;
     }
 
     .grid-3 {
@@ -123,70 +238,73 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 1.5rem;
       align-items: stretch;
     }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
       padding: 1.4rem 1.5rem;
       box-shadow: var(--shadow);
     }
 
-    .card-accent-blue { border-top: 4px solid var(--blue); }
-    .card-accent-green { border-top: 4px solid var(--green); }
-    .card-accent-orange { border-top: 4px solid var(--orange); }
-    .card-accent-red { border-top: 4px solid var(--vermillion); }
+    .card-accent-primary { border-top: 4px solid var(--color-primary); }
+    .card-accent-secondary { border-top: 4px solid var(--color-secondary); }
+    .card-accent-amber { border-top: 4px solid var(--color-secondary-soft); }
+    .card-accent-tertiary { border-top: 4px solid var(--color-tertiary); }
 
+    /* KPIs */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 1rem;
-      margin-top: 1rem;
+      margin-top: 1.1rem;
     }
 
     .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.2rem 1rem;
       text-align: center;
       box-shadow: var(--shadow);
     }
 
     .kpi .val {
-      font-size: 1.75rem;
-      font-weight: 800;
-      color: var(--blue);
-      line-height: 1.15;
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--color-secondary);
+      line-height: 1.1;
     }
 
     .kpi .lbl {
       font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 0.3rem;
-      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+      font-weight: 500;
     }
 
     .formula-box {
-      background: var(--surface-alt);
-      border-left: 4px solid var(--blue);
+      background: var(--bg-surface-alt);
+      border-left: 4px solid var(--color-tertiary);
       padding: 0.9rem 1.1rem;
-      border-radius: 6px;
-      font-family: "Consolas", "Courier New", monospace;
-      font-size: 0.92rem;
-      color: var(--text);
-      margin: 0.9rem 0;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      margin: 1rem 0 0;
       overflow-x: auto;
     }
 
+    /* Diagrams */
     .diagram-wrap {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
       padding: 1.25rem;
       box-shadow: var(--shadow);
       text-align: center;
@@ -194,69 +312,77 @@
 
     .diagram-caption {
       font-size: 0.86rem;
-      color: var(--muted);
-      margin-top: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.85rem;
       text-align: left;
+      line-height: 1.55;
     }
 
+    /* Tables */
     table {
       width: 100%;
       border-collapse: collapse;
-      background: var(--surface);
-      border-radius: var(--radius);
+      background: var(--bg-surface);
+      border-radius: var(--radius-md);
       overflow: hidden;
       box-shadow: var(--shadow);
       font-size: 0.92rem;
+      border: 1px solid var(--border-subtle);
     }
 
     th, td {
-      padding: 0.78rem 1rem;
+      padding: 0.82rem 1rem;
       text-align: left;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
     }
 
     th {
-      background: #0b2545;
-      color: #ffffff;
+      background: #0F172A;
+      color: #F8FAFC;
       font-weight: 600;
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+      font-family: var(--font-mono);
     }
 
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f8fafc; }
+    tr:hover td { background: var(--bg-surface-alt); }
 
     .pill {
       display: inline-block;
-      padding: 0.15rem 0.55rem;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 700;
+      padding: 0.14rem 0.52rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.76rem;
+      font-weight: 600;
+      font-family: var(--font-mono);
     }
 
-    .pill-hq { background: rgba(0, 158, 115, 0.14); color: #007052; }
-    .pill-lq { background: rgba(213, 94, 0, 0.14); color: #a34700; }
-    .pill-cal { background: rgba(0, 114, 178, 0.14); color: #005587; }
+    .pill-hq { background: var(--pill-hq-bg); color: var(--pill-hq-fg); }
+    .pill-lq { background: var(--pill-lq-bg); color: var(--pill-lq-fg); }
+    .pill-cal { background: var(--pill-cal-bg); color: var(--pill-cal-fg); }
 
     ul.clean {
       padding-left: 1.2rem;
-      color: var(--muted);
+      color: var(--text-muted);
     }
-    ul.clean li { margin-bottom: 0.45rem; }
+    ul.clean li { margin-bottom: 0.5rem; }
+    ul.clean li strong { color: var(--text-primary); }
 
     footer {
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--border-subtle);
       padding: 1.5rem;
       text-align: center;
       font-size: 0.84rem;
-      color: var(--muted);
-      background: var(--surface);
+      color: var(--text-muted);
+      background: var(--bg-surface);
     }
 
     @media print {
-      body { background: #ffffff; }
-      header.hero { background: #0b2545 !important; -webkit-print-color-adjust: exact; }
+      body { background: #ffffff; color: #0F172A; }
+      header.hero { background: #0F172A !important; -webkit-print-color-adjust: exact; }
+      .theme-toggle { display: none; }
       .card, .diagram-wrap, table, .kpi { box-shadow: none; }
     }
   </style>
@@ -265,7 +391,12 @@
 
 <header class="hero">
   <div class="container">
-    <div class="eyebrow">Research Article Concept &amp; Experimental Architecture</div>
+    <div class="hero-top">
+      <div class="eyebrow">Research Article Concept &amp; Experimental Architecture</div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle Light/Dark Theme">
+        <span id="themeIcon">&#9790;</span> <span id="themeLabel">Dark Mode</span>
+      </button>
+    </div>
     <h1>QC-VORONOI: Automated Spatial Quality Control of Subdaily Rainfall Gauges via Delaunay Point-Out Triangulation</h1>
     <p class="subtitle">
       An unsupervised, geometrically unbiased quality-control framework that classifies Brazilian subdaily tipping-bucket rain gauges
@@ -277,7 +408,7 @@
       <span class="badge">Period: 2014–2025</span>
       <span class="badge">Reference: UNIPLU-HQ (Mesh + Binary GT)</span>
       <span class="badge">Target: UNIPLU-RAW (HQ + LQ)</span>
-      <span class="badge">Temporal Split: 2014–2023 Cal / 2024–2025 Test</span>
+      <span class="badge">Split: 2014–2023 Cal / 2024–2025 Test</span>
     </div>
   </div>
 </header>
@@ -286,21 +417,21 @@
 
   <!-- 1. The Problem -->
   <section>
-    <h2>1. The Scientific Problem</h2>
+    <h2><span class="sec-num">01</span> The Scientific Problem</h2>
     <p>
       Subdaily precipitation records (10–15 min resolution) are critical for flash-flood early warning, urban hydrology, and extreme-event modeling.
       Yet automatic Tipping-Bucket Rain Gauges (TBRGs) frequently suffer from severe instrumental and operational faults that univariate rules fail to catch reliably:
     </p>
     <div class="grid-3">
-      <div class="card card-accent-red">
+      <div class="card card-accent-secondary">
         <h3>Funnel Clogging &amp; Stagnation</h3>
         <p>Partially blocked funnels drip continuously, generating long runs of minimum tipping pulses (<code>0.2 mm</code>) during dry periods while neighbors report zero or intermittent rain.</p>
       </div>
-      <div class="card card-accent-orange">
+      <div class="card card-accent-amber">
         <h3>Electrical &amp; Mechanical Spikes</h3>
         <p>Sensor bounce or electrical noise creates unphysical bursts exceeding <code>40 mm</code> within 10 minutes that distort extreme intensity-duration-frequency statistics.</p>
       </div>
-      <div class="card card-accent-blue">
+      <div class="card card-accent-tertiary">
         <h3>Manual QC Does Not Scale</h3>
         <p>Double-blind visual inspection across thousands of gauges and multi-year subdaily archives is labor-prohibitive, motivating a transparent, automated spatial A-QCP.</p>
       </div>
@@ -309,67 +440,86 @@
 
   <!-- 2. Core Methodological Idea -->
   <section>
-    <h2>2. Core Idea: Three-Level Delaunay Point-Out A-QCP</h2>
+    <h2><span class="sec-num">02</span> Core Idea: Three-Level Delaunay Point-Out A-QCP</h2>
     <div class="grid-2">
       <div class="card">
         <h3>Step-by-Step Classification Logic</h3>
         <ul class="clean">
           <li>
-            <strong>Event Discretization (MIT):</strong> Subdaily pulses (<code>&ge; 0.2 mm</code>) are grouped into discrete storm events (depth <code>&ge; 1.0 mm</code>) using Minimum Inter-event Times of <code>30 min</code>, <code>6 h</code>, and <code>24 h</code>, yielding four annual signatures: total rainfall, event count, mean intensity, and mean duration.
+            <strong>Event Discretization (MIT):</strong> Subdaily pulses (<code>&ge; 0.2 mm</code>) are grouped into discrete storm events (depth <code>&ge; 1.0 mm</code>) using Minimum Inter-event Times of <code>30 min</code>, <code>360 min</code>, and <code>1439 min</code>, yielding annual event signatures (rainfall, events, intensity, duration, depth, dry time).
           </li>
           <li>
-            <strong>Level 1 — Physical-Climatological Gate:</strong> Immediately flags a station-year as <span class="pill pill-lq">LQ</span> if annual rainfall is outside <code>[300, 3000] mm</code>, any spike exceeds <code>40 mm</code>, or valid days fall below <code>300</code>.
+            <strong>Level 1 — Physical-Climatological Gate:</strong> Immediately flags a station-year as <span class="pill pill-lq">LQ</span> if annual rainfall is outside regional/global bounds (<code>[300, 3000] mm</code>), any spike exceeds <code>40 mm</code>, or valid days fall below <code>300</code>.
           </li>
           <li>
             <strong>Level 2 — Delaunay Point-Out Spatial Bounds:</strong> Builds a Delaunay triangulation exclusively from <code>UNIPLU-HQ</code> stations (removing the target gauge <code>s*</code> if present to prevent <em>self-leakage</em>). The 3 vertices of the enclosing simplex define local reference means <code>&mu;<sub>k</sub></code>, testing <code>P<sub>2</sub>&middot;&mu;<sub>k</sub> &le; X<sub>k</sub>(s*) &le; P<sub>1</sub>&middot;&mu;<sub>k</sub></code>.
           </li>
           <li>
-            <strong>Level 3 — Hybrid Majority Rule:</strong> Classifies a station-year as <span class="pill pill-hq">HQ</span> if at least <strong>3 of 4</strong> spatial factors pass, preventing false rejections caused by single-factor microclimatic variability.
+            <strong>Level 3 — Hybrid Majority Rule:</strong> Classifies a station-year as <span class="pill pill-hq">HQ</span> if at least <strong>3 of 4</strong> spatial factors pass (ties in 6-property ablation resolve to <span class="pill pill-lq">LQ</span>), preventing false rejections from microclimatic variability.
           </li>
         </ul>
         <div class="formula-box">
-          HQ if sum_{k=1..4} I( P2 * mu_k &lt;= X_k(s*) &lt;= P1 * mu_k ) &gt;= 3, else LQ
+          HQ if &Sigma;<sub>k=1..4</sub> I( P<sub>2</sub>&middot;&mu;<sub>k</sub> &le; X<sub>k</sub>(s*) &le; P<sub>1</sub>&middot;&mu;<sub>k</sub> ) &ge; 3, else LQ
         </div>
       </div>
 
       <div class="diagram-wrap">
-        <svg viewBox="0 0 440 310" width="100%" role="img" aria-label="Delaunay Point-Out Triangulation Schematic">
-          <rect x="0" y="0" width="440" height="310" rx="8" fill="#f8fafc" />
+        <svg viewBox="0 0 460 330" width="100%" role="img" aria-label="Delaunay Point-Out Triangulation Schematic">
+          <defs>
+            <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--diag-grid)" stroke-width="0.7" />
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="460" height="330" rx="10" fill="var(--diag-bg)" />
+          <rect x="0" y="0" width="460" height="330" rx="10" fill="url(#smallGrid)" />
+
+          <!-- Circumcircle of enclosing simplex (subtle geometric cue) -->
+          <circle cx="228" cy="143" r="108" fill="none" stroke="var(--color-tertiary)" stroke-width="1" stroke-dasharray="3,4" opacity="0.45" />
+
           <!-- Outer mesh edges -->
-          <polygon points="75,65 215,40 135,175" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
-          <polygon points="215,40 365,85 335,215" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
-          <polygon points="135,175 335,215 215,275" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
-          <polygon points="75,65 135,175 70,255" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
-          <polygon points="135,175 70,255 215,275" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+          <polygon points="72,62 218,36 132,178" fill="none" stroke="var(--diag-mesh)" stroke-width="1.3" opacity="0.6" />
+          <polygon points="218,36 378,82 340,222" fill="none" stroke="var(--diag-mesh)" stroke-width="1.3" opacity="0.6" />
+          <polygon points="132,178 340,222 218,282" fill="none" stroke="var(--diag-mesh)" stroke-width="1.3" opacity="0.6" />
+          <polygon points="72,62 132,178 68,262" fill="none" stroke="var(--diag-mesh)" stroke-width="1.3" opacity="0.6" />
+          <polygon points="132,178 68,262 218,282" fill="none" stroke="var(--diag-mesh)" stroke-width="1.3" opacity="0.6" />
 
           <!-- Enclosing Delaunay simplex -->
-          <polygon points="215,40 135,175 335,215" fill="rgba(0, 114, 178, 0.10)" stroke="#0072B2" stroke-width="2.5" />
+          <polygon points="218,36 132,178 340,222" fill="var(--diag-simplex-fill)" stroke="var(--color-tertiary)" stroke-width="2.5" stroke-linejoin="round" />
 
           <!-- Dashed vectors from target to 3 circumneighbors -->
-          <line x1="228" y1="145" x2="215" y2="40" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5,4" />
-          <line x1="228" y1="145" x2="135" y2="175" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5,4" />
-          <line x1="228" y1="145" x2="335" y2="215" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5,4" />
+          <line x1="228" y1="145" x2="218" y2="36" stroke="var(--color-secondary)" stroke-width="1.6" stroke-dasharray="5,4" />
+          <line x1="228" y1="145" x2="132" y2="178" stroke="var(--color-secondary)" stroke-width="1.6" stroke-dasharray="5,4" />
+          <line x1="228" y1="145" x2="340" y2="222" stroke="var(--color-secondary)" stroke-width="1.6" stroke-dasharray="5,4" />
 
           <!-- Auxiliary HQ nodes -->
-          <circle cx="75" cy="65" r="5" fill="#94a3b8" />
-          <circle cx="365" cy="85" r="5" fill="#94a3b8" />
-          <circle cx="70" cy="255" r="5" fill="#94a3b8" />
-          <circle cx="215" cy="275" r="5" fill="#94a3b8" />
+          <circle cx="72" cy="62" r="5" fill="var(--diag-mesh)" />
+          <circle cx="378" cy="82" r="5" fill="var(--diag-mesh)" />
+          <circle cx="68" cy="262" r="5" fill="var(--diag-mesh)" />
+          <circle cx="218" cy="282" r="5" fill="var(--diag-mesh)" />
 
           <!-- 3 Enclosing UNIPLU-HQ vertices -->
-          <circle cx="215" cy="40" r="8" fill="#009E73" stroke="#ffffff" stroke-width="2" />
-          <circle cx="135" cy="175" r="8" fill="#009E73" stroke="#ffffff" stroke-width="2" />
-          <circle cx="335" cy="215" r="8" fill="#009E73" stroke="#ffffff" stroke-width="2" />
+          <circle cx="218" cy="36" r="8" fill="var(--color-tertiary)" stroke="var(--bg-surface)" stroke-width="2.2" />
+          <circle cx="132" cy="178" r="8" fill="var(--color-tertiary)" stroke="var(--bg-surface)" stroke-width="2.2" />
+          <circle cx="340" cy="222" r="8" fill="var(--color-tertiary)" stroke="var(--bg-surface)" stroke-width="2.2" />
 
           <!-- Target station s* from UNIPLU-RAW -->
-          <circle cx="228" cy="145" r="9" fill="#D55E00" stroke="#ffffff" stroke-width="2" />
+          <circle cx="228" cy="145" r="9.5" fill="var(--color-secondary)" stroke="var(--bg-surface)" stroke-width="2.2" />
 
           <!-- Labels -->
-          <text x="228" y="34" font-size="12" font-weight="700" fill="#007052">HQ Vertex v1</text>
-          <text x="58" y="196" font-size="12" font-weight="700" fill="#007052">HQ Vertex v2</text>
-          <text x="345" y="220" font-size="12" font-weight="700" fill="#007052">HQ Vertex v3</text>
-          <text x="242" y="142" font-size="12" font-weight="800" fill="#a34700">Target s* (RAW)</text>
-          <text x="242" y="157" font-size="10.5" fill="#475569">(excluded from mesh)</text>
+          <text x="232" y="34" font-family="Geist, sans-serif" font-size="11.5" font-weight="700" fill="var(--color-tertiary)">HQ Vertex v1</text>
+          <text x="52" y="198" font-family="Geist, sans-serif" font-size="11.5" font-weight="700" fill="var(--color-tertiary)">HQ Vertex v2</text>
+          <text x="350" y="226" font-family="Geist, sans-serif" font-size="11.5" font-weight="700" fill="var(--color-tertiary)">HQ Vertex v3</text>
+          <text x="244" y="141" font-family="Geist, sans-serif" font-size="12" font-weight="700" fill="var(--color-secondary)">Target s* (RAW)</text>
+          <text x="244" y="156" font-family="Geist Mono, monospace" font-size="10" fill="var(--text-muted)">excluded from mesh</text>
+
+          <!-- Compact Legend -->
+          <rect x="14" y="294" width="432" height="26" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1" />
+          <circle cx="30" cy="307" r="5" fill="var(--color-tertiary)" />
+          <text x="41" y="311" font-family="Geist, sans-serif" font-size="10" fill="var(--text-primary)">Enclosing UNIPLU-HQ</text>
+          <circle cx="168" cy="307" r="5" fill="var(--color-secondary)" />
+          <text x="179" y="311" font-family="Geist, sans-serif" font-size="10" fill="var(--text-primary)">Target s* (UNIPLU-RAW)</text>
+          <line x1="312" y1="307" x2="334" y2="307" stroke="var(--color-tertiary)" stroke-width="1.2" stroke-dasharray="3,3" />
+          <text x="340" y="311" font-family="Geist, sans-serif" font-size="10" fill="var(--text-muted)">Circumcircle</text>
         </svg>
         <p class="diagram-caption">
           <strong>Figure 1 — Delaunay Point-Out Geometry:</strong> The target station <em>s*</em> from <code>UNIPLU-RAW</code>
@@ -383,96 +533,97 @@
 
   <!-- 3. Experimental Architecture & Temporal Hygiene -->
   <section>
-    <h2>3. End-to-End Article Workflow &amp; Two-Stage Experimental Design</h2>
+    <h2><span class="sec-num">03</span> End-to-End Article Workflow &amp; Two-Stage Experimental Design</h2>
     <div class="diagram-wrap" style="margin-bottom: 1.5rem;">
-      <svg viewBox="0 0 960 330" width="100%" role="img" aria-label="End-to-End QC-VORONOI Two-Stage Methodology Pipeline">
+      <svg viewBox="0 0 960 390" width="100%" role="img" aria-label="End-to-End QC-VORONOI Two-Stage Methodology Pipeline">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="960" height="330" rx="10" fill="#f8fafc" />
+        <rect x="0" y="0" width="960" height="390" rx="10" fill="var(--diag-bg)" />
 
-        <!-- Stage Boxes -->
         <!-- 1. Ingestion -->
-        <rect x="18" y="30" width="165" height="125" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="2" />
-        <rect x="18" y="30" width="165" height="28" rx="8" fill="#0072B2" />
-        <text x="100" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">1. Raw Ingestion (&ge;2014)</text>
-        <text x="100" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#007052">UNIPLU-HQ</text>
-        <text x="100" y="93" text-anchor="middle" font-size="10" fill="#475569">Ref Mesh + Binary GT</text>
-        <line x1="34" y1="104" x2="167" y2="104" stroke="#e2e8f0" stroke-width="1" />
-        <text x="100" y="121" text-anchor="middle" font-size="11" font-weight="700" fill="#a34700">UNIPLU-RAW</text>
-        <text x="100" y="136" text-anchor="middle" font-size="10" fill="#475569">CEMADEN &amp; Telemetria</text>
+        <rect x="18" y="24" width="165" height="126" rx="8" fill="var(--bg-surface)" stroke="#0F172A" stroke-width="1.8" />
+        <rect x="18" y="24" width="165" height="28" rx="8" fill="#0F172A" />
+        <text x="100" y="42" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#F8FAFC">1. Raw Ingestion (&ge;2014)</text>
+        <text x="100" y="72" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" font-weight="700" fill="var(--color-tertiary)">UNIPLU-HQ</text>
+        <text x="100" y="88" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" fill="var(--text-muted)">Ref Mesh + Binary GT</text>
+        <line x1="34" y1="99" x2="167" y2="99" stroke="var(--border-subtle)" stroke-width="1" />
+        <text x="100" y="116" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" font-weight="700" fill="var(--color-secondary)">UNIPLU-RAW</text>
+        <text x="100" y="132" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" fill="var(--text-muted)">CEMADEN &amp; Telemetria</text>
 
-        <!-- Arrow 1->2 -->
-        <line x1="183" y1="92" x2="213" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="183" y1="87" x2="213" y2="87" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)" />
 
         <!-- 2. MIT Events -->
-        <rect x="215" y="30" width="165" height="125" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="2" />
-        <rect x="215" y="30" width="165" height="28" rx="8" fill="#0072B2" />
-        <text x="297" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">2. Event Discretization</text>
-        <text x="297" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">Pulses &ge; 0.2 mm</text>
-        <text x="297" y="95" text-anchor="middle" font-size="10.5" fill="#0f172a">MIT: 30m, 6h, 24h</text>
-        <text x="297" y="112" text-anchor="middle" font-size="10.5" fill="#0f172a">Event depth &ge; 1.0 mm</text>
-        <text x="297" y="133" text-anchor="middle" font-size="10" font-weight="700" fill="#0072B2">4 Annual Signatures</text>
+        <rect x="215" y="24" width="165" height="126" rx="8" fill="var(--bg-surface)" stroke="var(--color-tertiary)" stroke-width="1.8" />
+        <rect x="215" y="24" width="165" height="28" rx="8" fill="var(--color-tertiary)" />
+        <text x="297" y="42" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">2. Event Discretization</text>
+        <text x="297" y="72" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">Pulses &ge; 0.2 mm</text>
+        <text x="297" y="90" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="var(--text-primary)">MIT: 30m, 360m, 1439m</text>
+        <text x="297" y="108" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">Event depth &ge; 1.0 mm</text>
+        <text x="297" y="130" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" font-weight="700" fill="var(--color-tertiary)">4–6 Annual Signatures</text>
 
-        <!-- Arrow 2->3 -->
-        <line x1="380" y1="92" x2="410" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="380" y1="87" x2="410" y2="87" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)" />
 
         <!-- 3. Level 1 Gate -->
-        <rect x="412" y="30" width="160" height="125" rx="8" fill="#ffffff" stroke="#E69F00" stroke-width="2" />
-        <rect x="412" y="30" width="160" height="28" rx="8" fill="#E69F00" />
-        <text x="492" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">3. Level 1 Gate</text>
-        <text x="492" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">300 &le; Rain &le; 3000 mm</text>
-        <text x="492" y="96" text-anchor="middle" font-size="10.5" fill="#0f172a">Max spike &le; 40 mm</text>
-        <text x="492" y="114" text-anchor="middle" font-size="10.5" fill="#0f172a">Valid days &ge; 300</text>
-        <text x="492" y="136" text-anchor="middle" font-size="10" font-weight="700" fill="#a34700">Fail &rarr; Immediate LQ</text>
+        <rect x="412" y="24" width="160" height="126" rx="8" fill="var(--bg-surface)" stroke="var(--color-secondary-soft)" stroke-width="1.8" />
+        <rect x="412" y="24" width="160" height="28" rx="8" fill="var(--color-secondary-soft)" />
+        <text x="492" y="42" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">3. Level 1 Gate</text>
+        <text x="492" y="72" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">300 &le; Rain &le; 3000 mm</text>
+        <text x="492" y="90" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">Max spike &le; 40 mm</text>
+        <text x="492" y="108" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">Valid days &ge; 300</text>
+        <text x="492" y="130" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" font-weight="700" fill="var(--color-secondary)">Fail &rarr; Immediate LQ</text>
 
-        <!-- Arrow 3->4 -->
-        <line x1="572" y1="92" x2="602" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="572" y1="87" x2="602" y2="87" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)" />
 
         <!-- 4. Level 2 & 3 Spatial QC -->
-        <rect x="604" y="30" width="165" height="125" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="2" />
-        <rect x="604" y="30" width="165" height="28" rx="8" fill="#009E73" />
-        <text x="686" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">4. Level 2 &amp; 3 Spatial QC</text>
-        <text x="686" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">Delaunay Point-Out</text>
-        <text x="686" y="95" text-anchor="middle" font-size="10.5" fill="#0f172a">(target excluded)</text>
-        <text x="686" y="113" text-anchor="middle" font-size="10.5" fill="#0f172a">P2&middot;&mu; &le; X &le; P1&middot;&mu;</text>
-        <text x="686" y="134" text-anchor="middle" font-size="10" font-weight="700" fill="#007052">HQ if &ge; 3/4 factors</text>
+        <rect x="604" y="24" width="165" height="126" rx="8" fill="var(--bg-surface)" stroke="var(--color-secondary)" stroke-width="1.8" />
+        <rect x="604" y="24" width="165" height="28" rx="8" fill="var(--color-secondary)" />
+        <text x="686" y="42" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">4. Level 2–3 Spatial QC</text>
+        <text x="686" y="72" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">Delaunay Point-Out</text>
+        <text x="686" y="89" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" fill="var(--text-muted)">(target excluded)</text>
+        <text x="686" y="108" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="var(--text-primary)">P2&middot;&mu; &le; X &le; P1&middot;&mu;</text>
+        <text x="686" y="130" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" font-weight="700" fill="var(--color-tertiary)">HQ if &ge; 3/4 factors</text>
 
-        <!-- Arrow 4->5 -->
-        <line x1="769" y1="92" x2="799" y2="92" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="769" y1="87" x2="799" y2="87" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)" />
 
         <!-- 5. Outputs -->
-        <rect x="801" y="30" width="141" height="125" rx="8" fill="#ffffff" stroke="#0b2545" stroke-width="2" />
-        <rect x="801" y="30" width="141" height="28" rx="8" fill="#0b2545" />
-        <text x="871" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">5. Q1 Validation</text>
-        <text x="871" y="78" text-anchor="middle" font-size="10.5" fill="#0f172a">Bootstrap 95% CI</text>
-        <text x="871" y="96" text-anchor="middle" font-size="10.5" fill="#0f172a">McNemar &amp; Perm.</text>
-        <text x="871" y="114" text-anchor="middle" font-size="10.5" fill="#0f172a">Convex-Hull Cov.</text>
-        <text x="871" y="134" text-anchor="middle" font-size="10" font-weight="700" fill="#0b2545">Dist. Decay (km)</text>
+        <rect x="801" y="24" width="141" height="126" rx="8" fill="var(--bg-surface)" stroke="#0F172A" stroke-width="1.8" />
+        <rect x="801" y="24" width="141" height="28" rx="8" fill="#0F172A" />
+        <text x="871" y="42" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#F8FAFC">5. Q1 Validation</text>
+        <text x="871" y="72" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">Bootstrap 95% CI</text>
+        <text x="871" y="90" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">McNemar vs 3-NN</text>
+        <text x="871" y="108" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="var(--text-primary)">Convex-Hull Cov.</text>
+        <text x="871" y="130" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" font-weight="700" fill="var(--color-secondary)">Dist. Decay (km)</text>
 
-        <!-- Bottom Two-Stage Hygiene Banner -->
-        <rect x="18" y="190" width="445" height="118" rx="8" fill="rgba(0, 114, 178, 0.08)" stroke="#0072B2" stroke-width="1.8" />
-        <text x="34" y="214" font-size="12" font-weight="800" fill="#005587">Stage 1: Cross-Network Calibration (2014–2023)</text>
-        <text x="34" y="236" font-size="11" fill="#0f172a">&bull; Reference Mesh: UNIPLU-HQ (CEMADEN only)</text>
-        <text x="34" y="255" font-size="11" fill="#0f172a">&bull; Evaluated Targets: UNIPLU-RAW (Telemetria HQ + LQ)</text>
-        <text x="34" y="274" font-size="11" fill="#0f172a">&bull; Tunes (P1, P2, MIT) with zero same-network leakage</text>
-        <text x="34" y="295" font-size="10.5" font-weight="700" fill="#0072B2">Output: Frozen (P1*, P2*, MIT*)</text>
+        <!-- Two-Stage Hygiene Banners -->
+        <rect x="18" y="176" width="445" height="118" rx="8" fill="var(--diag-stage1-fill)" stroke="var(--color-tertiary)" stroke-width="1.6" />
+        <text x="34" y="200" font-family="Geist, sans-serif" font-size="12" font-weight="700" fill="var(--color-tertiary)">Stage 1: Cross-Network Calibration (2014–2023)</text>
+        <text x="34" y="222" font-family="Geist, sans-serif" font-size="10.8" fill="var(--text-primary)">&bull; Reference Mesh: UNIPLU-HQ (CEMADEN only)</text>
+        <text x="34" y="241" font-family="Geist, sans-serif" font-size="10.8" fill="var(--text-primary)">&bull; Evaluated Targets: UNIPLU-RAW (Telemetria HQ + LQ)</text>
+        <text x="34" y="260" font-family="Geist, sans-serif" font-size="10.8" fill="var(--text-primary)">&bull; Tunes Global &amp; Regional (P1, P2, MIT) — zero same-network leakage</text>
+        <text x="34" y="281" font-family="Geist Mono, monospace" font-size="10.2" font-weight="600" fill="var(--color-tertiary)">Output: Frozen (P1*, P2*, MIT*) + 6-Property Ablation</text>
 
-        <line x1="463" y1="249" x2="495" y2="249" stroke="#0b2545" stroke-width="2.5" marker-end="url(#arrow)" />
+        <line x1="463" y1="235" x2="495" y2="235" stroke="var(--text-muted)" stroke-width="2" marker-end="url(#arrow)" />
 
-        <rect x="497" y="190" width="445" height="118" rx="8" fill="rgba(0, 158, 115, 0.08)" stroke="#009E73" stroke-width="1.8" />
-        <text x="513" y="214" font-size="12" font-weight="800" fill="#007052">Stage 2: Multi-Network Held-Out Test (2024–2025)</text>
-        <text x="513" y="236" font-size="11" fill="#0f172a">&bull; Reference Mesh: UNIPLU-HQ (CEMADEN + Telemetria, point-out)</text>
-        <text x="513" y="255" font-size="11" fill="#0f172a">&bull; Evaluated Targets: UNIPLU-RAW (CEMADEN + Telemetria)</text>
-        <text x="513" y="274" font-size="11" fill="#0f172a">&bull; Single-pass out-of-sample evaluation (frozen parameters)</text>
-        <text x="513" y="295" font-size="10.5" font-weight="700" fill="#007052">Output: Stratified Metrics (ALL / CEMADEN / Telemetria)</text>
+        <rect x="497" y="176" width="445" height="118" rx="8" fill="var(--diag-stage2-fill)" stroke="var(--color-secondary)" stroke-width="1.6" />
+        <text x="513" y="200" font-family="Geist, sans-serif" font-size="12" font-weight="700" fill="var(--color-secondary)">Stage 2: Multi-Network Held-Out Test (2024–2025)</text>
+        <text x="513" y="222" font-family="Geist, sans-serif" font-size="10.8" fill="var(--text-primary)">&bull; Reference Mesh: UNIPLU-HQ (CEMADEN + Telemetria, point-out)</text>
+        <text x="513" y="241" font-family="Geist, sans-serif" font-size="10.8" fill="var(--text-primary)">&bull; Evaluated Targets: UNIPLU-RAW (CEMADEN + Telemetria)</text>
+        <text x="513" y="260" font-family="Geist, sans-serif" font-size="10.8" fill="var(--text-primary)">&bull; Single-pass out-of-sample evaluation (Global, Regional, 3-NN)</text>
+        <text x="513" y="281" font-family="Geist Mono, monospace" font-size="10.2" font-weight="600" fill="var(--color-secondary)">Output: Stratified Metrics (ALL / CEMADEN / Telemetria)</text>
+
+        <!-- Regional Stratification Strip -->
+        <rect x="18" y="312" width="924" height="58" rx="8" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2" />
+        <text x="34" y="334" font-family="Geist, sans-serif" font-size="11" font-weight="700" fill="var(--text-primary)">7 Homogeneous Precipitation Regions (areas_homogeneas.shp) — Global Fallback when n &lt; 30</text>
+        <text x="34" y="355" font-family="Geist Mono, monospace" font-size="10.2" fill="var(--text-muted)">North  |  Northeast coast  |  Semiarid  |  Central  |  Southeast  |  Southeast coast  |  South</text>
       </svg>
       <p class="diagram-caption">
-        <strong>Figure 2 — End-to-End QC-VORONOI Methodology &amp; Two-Stage Protocol:</strong> Subdaily records (&ge; 2014) pass through MIT event discretization, Level 1 physical screening, and Level 2–3 Delaunay Point-Out classification, with strict separation between Stage 1 cross-network calibration (2014–2023) and Stage 2 multi-network held-out testing (2024–2025).
+        <strong>Figure 2 — End-to-End QC-VORONOI Methodology &amp; Two-Stage Protocol:</strong> Subdaily records (&ge; 2014) pass through MIT event discretization, Level 1 physical screening, and Level 2–3 Delaunay Point-Out classification across 7 homogeneous Brazilian precipitation regions, with strict separation between Stage 1 cross-network calibration (2014–2023) and Stage 2 multi-network held-out testing (2024–2025).
       </p>
     </div>
+
     <table>
       <thead>
         <tr>
@@ -505,7 +656,7 @@
         <tr>
           <td><strong>Regional &amp; 6-Property Protocol</strong></td>
           <td>7 Homogeneous Regions (<code>areas_homogeneas.shp</code>)</td>
-          <td>Separates <strong>North</strong>, <strong>Southeast</strong>, and <strong>Southeast coast</strong> (+4 regions); adapts Level 1 &amp; <code>(P1_r, P2_r, MIT_r)</code> per region (Global fallback if <em>n</em> &lt; 30), conducts 6-property ablation (tie &rarr; LQ), and benchmarks <strong>Delaunay Point-Out vs. 3-NN</strong>.</td>
+          <td>Separates <strong>North</strong>, <strong>Northeast coast</strong>, <strong>Semiarid</strong>, <strong>Central</strong>, <strong>Southeast</strong>, <strong>Southeast coast</strong>, and <strong>South</strong>; adapts Level 1 &amp; <code>(P1_r, P2_r, MIT_r)</code> per region (Global fallback if <em>n</em> &lt; 30), conducts 6-property ablation (tie &rarr; LQ), and benchmarks <strong>Delaunay Point-Out vs. 3-NN</strong>.</td>
         </tr>
       </tbody>
     </table>
@@ -513,7 +664,7 @@
 
   <!-- 4. Pilot Baseline & Statistical Rigor -->
   <section>
-    <h2>4. Pilot Benchmark Highlights (2023 CEMADEN Baseline) &amp; Next Phase</h2>
+    <h2><span class="sec-num">04</span> Pilot Benchmark Highlights (2023 CEMADEN Baseline) &amp; Next Phase</h2>
     <p>
       Preliminary validation on the 2023 CEMADEN pilot (3,440 gauges; 99.4% enclosed by Delaunay simplices) established strong baseline separability,
       which the refactored pipeline now generalizes across the full 2014–2025 CEMADEN + Telemetria archive:
@@ -538,7 +689,7 @@
     </div>
 
     <div class="grid-2" style="margin-top: 1.5rem;">
-      <div class="card card-accent-green">
+      <div class="card card-accent-tertiary">
         <h3>Key Scientific Contributions</h3>
         <ul class="clean">
           <li><strong>Zero Self-Leakage Geometry:</strong> Point-out Delaunay exclusion guarantees every target gauge is judged solely by independent surrounding HQ stations.</li>
@@ -546,11 +697,11 @@
           <li><strong>Cross-Network Generalization:</strong> Explicitly contrasts dense urban <code>CEMADEN</code> (10-min) against sparser hydrological <code>Telemetria</code> (15-min) stations.</li>
         </ul>
       </div>
-      <div class="card card-accent-blue">
+      <div class="card card-accent-secondary">
         <h3>Q1 Statistical &amp; Editorial Rigor</h3>
         <ul class="clean">
           <li><strong>Uncertainty Quantification:</strong> 5,000-iteration Bootstrap 95% CIs for F1, Precision, Recall, and Accuracy.</li>
-          <li><strong>Paired Hypothesis Testing:</strong> McNemar's test comparing the 4-factor hybrid vote against single-factor baselines, plus 5,000-permutation significance tests.</li>
+          <li><strong>Paired Hypothesis Testing:</strong> McNemar's test comparing the 4-factor hybrid vote against single-factor and <code>3-NN</code> baselines, plus 5,000-permutation significance tests.</li>
           <li><strong>Reproducible Pipeline:</strong> 4-phase Snappy Parquet pipeline (<code>src/qc_voronoi/</code> + <code>notebooks/</code>) exporting 600 DPI LZW TIFF &amp; vector PDF figures.</li>
         </ul>
       </div>
@@ -563,5 +714,35 @@
   QC-VORONOI Research Project &mdash; PPGECAM / UFPB &bull; Automated Quality Control for Brazilian Subdaily Rainfall Networks (2014–2025)
 </footer>
 
+<script>
+  (function () {
+    const root = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    const icon = document.getElementById('themeIcon');
+    const label = document.getElementById('themeLabel');
+
+    function setTheme(theme) {
+      root.setAttribute('data-theme', theme);
+      if (theme === 'dark') {
+        icon.innerHTML = '&#9728;';
+        label.textContent = 'Light Mode';
+      } else {
+        icon.innerHTML = '&#9790;';
+        label.textContent = 'Dark Mode';
+      }
+      try { localStorage.setItem('qc-voronoi-theme', theme); } catch (e) {}
+    }
+
+    try {
+      const saved = localStorage.getItem('qc-voronoi-theme');
+      if (saved === 'dark' || saved === 'light') setTheme(saved);
+    } catch (e) {}
+
+    btn.addEventListener('click', function () {
+      const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      setTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  })();
+</script>
 </body>
 </html>
