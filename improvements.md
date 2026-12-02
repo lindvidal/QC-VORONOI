@@ -1,4 +1,4 @@
-﻿# QC-VORONOI — Improvements & Roadmap
+# QC-VORONOI — Improvements & Roadmap
 
 Este documento reúne os **problemas identificados**, **melhorias propostas** e o **plano de ação** para o projeto **QC-VORONOI** — algoritmo não supervisionado de Controle de Qualidade espacial baseado em Triangulação de Delaunay Point-Out, aplicado a redes de pluviômetros subdiários brasileiras (CEMADEN e Telemetria).
 
@@ -11,7 +11,7 @@ O **QC-VORONOI** avalia um algoritmo de controle de qualidade espacial automatiz
 - **`UNIPLU-HQ`** (`data/raw/UNIPLU-HQ/*.zip`): referência espacial (malha de Delaunay) e verdade de base binária (`gauge_code, year` = HQ se presente em `UNIPLU-HQ`, LQ caso contrário).
 - **`UNIPLU-RAW`** (`data/raw/UNIPLU-RAW/*.zip`): séries-alvo (contém gauges HQ e LQ) avaliadas contra `UNIPLU-HQ`.
 
-**Período:** `MIN_YEAR = 2014` em diante.  
+**Período:** `MIN_YEAR = 2014` em diante.
 **Redes alvo:** `CEMADEN` e `Telemetria`.
 
 ---
@@ -36,12 +36,12 @@ Os notebooks em `notebooks/` e os módulos em `src/qc_voronoi/` seguem estritame
 - Malha espacial de referência: **`UNIPLU-HQ (CEMADEN)`**.
 - Alvo avaliado: **`UNIPLU-RAW (Telemetria)`**.
 - Ablation com 6 propriedades (`yearly_rainfall`, `rainfall_events`, `mean_rainfall_intensity`, `mean_rainfall_depth`, `mean_rainfall_duration`, `mean_dry_time`; desempate → LQ).
-- **Zero vazamento de rede igual** (same-network leakage).
+- Zero same-network leakage.
 
 ### Estágio 2 — Teste Multi-Rede (`2024–2025`)
 - Avaliação única dos modelos Global e Regional congelados (e linha de base espacial `3-NN`) sobre `2024–2025` nas **duas redes** (`CEMADEN` e `Telemetria`) e nas 7 regiões.
-- Comparação via teste de McNemar pareado.
-- **Nunca** vazar anos de teste na calibração.
+- Comparação via teste McNemar pareado.
+- Nunca vazar anos de teste na calibração.
 
 ### Isolamento Point-Out
 - Sempre excluir `target_code` dos vértices de `UNIPLU-HQ` antes de calcular estatísticas de vizinhos.
@@ -53,7 +53,7 @@ Os notebooks em `notebooks/` e os módulos em `src/qc_voronoi/` seguem estritame
 Nunca hardcodear limites físicos; carregar via `qc_voronoi.utils.env.get_settings()`:
 
 | Parâmetro | Valor | Descrição |
-|-----------|-------|-----------|
+|-----------|-------|-------------|
 | `PHYSICAL_LIMIT_MM` | `0.2` mm | Limite físico de precipitação |
 | `MIN_YEAR` | `2014` | Ano mínimo de dados |
 | `TARGET_NETWORKS` | `CEMADEN`, `Telemetria` | Redes alvo |
@@ -66,8 +66,10 @@ Todos os artefatos tabulares processados devem ser persistidos como **Apache Par
 
 ### Ambiente (Bootstrap dos Notebooks)
 Todo notebook em `notebooks/` deve abrir com a célula canônica `Environment_Bootstrap` (definida em `.agents/AGENTS.md`):
+
 ```python
 from qc_voronoi.utils.env import setup_environment
+setup_environment()
 ```
 
 ### Visualização Científica (Q1 / Elsevier)
@@ -82,7 +84,7 @@ from qc_voronoi.utils.env import setup_environment
 - Nunca citar DOIs ou papers de memória; verificar via **Crossref/OpenAlex** e registrar em `docs/references/master_literature_review.txt` (35 papers Q1 verificados).
 
 ### Documentação Sincronizada
-Manter sincronizados com mudanças de código:
+Manter sincronizados com mudanças:
 - `docs/planning/methodological_guide.md`
 - `docs/article_overview.html`
 - `docs/manuscript/figures/methodology_workflow.drawio`
@@ -97,82 +99,96 @@ Manter sincronizados com mudanças de código:
 
 ---
 
-## 6. Melhorias Propostas (Roadmap)
+## 6. Melhorias Propostas (Roadmap Estruturado)
 
-Abaixo, as melhorias listadas por prioridade, impacto estimado e fase relacionada.
+Este roadmap reforça a metodologia através de 5 dimensões críticas de validação, com 23 melhorias específicas (M-001 a M-023) organizadas por fase e prioridade.
 
-### Alta Prioridade
-
-| ID | Melhoria | Fase | Impacto | Justificativa |
-|----|----------|------|---------|---------------|
-| IMP-001 | Testes unitários para `src/qc_voronoi/` (malha Delaunay, classificação de fatores, regra de maioria) | Todas | Alta | Garantir reprodutibilidade científica e evitar regressões. |
-| IMP-002 | Pipeline CI/CD (GitHub Actions) executando testes e lint a cada push | Todas | Alta | Detecção precoce de quebras e padronização de qualidade. |
-| IMP-003 | Documentar o algoritmo Delaunay Point-Out com equações e pseudocódigo | 2 | Média | Facilitar revisão por pares e submissão a periódicos Q1. |
-| IMP-004 | Adicionar testes de sensibilidade a `(P1, P2, MIT)` | 3 | Alta | Avaliar robustez dos parâmetros ótimos. |
-| IMP-005 | Relatório automatizado de métricas de classificação (acurácia, precisão, recall, F1, Kappa) | 2 | Alta | Quantificar performance além da regra de maioria. |
-
-### Média Prioridade
+### 1. Validação Espacial e Geográfica
 
 | ID | Melhoria | Fase | Impacto | Justificativa |
 |----|----------|------|---------|---------------|
-| IMP-006 | Suporte a mais redes além de CEMADEN e Telemetria | 1 | Média | Generalização do algoritmo. |
-| IMP-007 | Visualizações interativas de malhas Delaunay (Plotly/Bokeh) | 4 | Média | Exploração espacial dos resultados. |
-| IMP-008 | Cache de resultados intermediários para evitar reprocessamento | 1 | Média | Reduzir tempo de execução em iterações. |
-| IMP-009 | Logs estruturados com níveis (INFO, DEBUG, WARNING, ERROR) | Todas | Média | Facilitar depuração e auditoria. |
-| IMP-010 | Configuração via arquivo YAML/TOML (substituir hardcodes) | Todas | Média | Flexibilidade para diferentes regiões e parâmetros. |
+| M-001 | Validação topológica de malhas Delaunay (condições de Delaunay vazio, não-degeneração) | 1 | Alta | Garantir integridade geométrica da malha de referência |
+| M-002 | Detecção de pontos outliers geográficos | 1 | Alta | Evitar distorções na triangulação por estações anômalas |
+| M-003 | Métrica de densidade de malha por região | 2 | Média | Identificar regiões com baixa cobertura espacial |
+| M-004 | Validação cruzada espacial (leave-one-out) | 3 | Alta | Avaliar robustez do algoritmo a remoção de estações |
 
-### Baixa Prioridade
+### 2. Robustez do Algoritmo de Classificação
 
 | ID | Melhoria | Fase | Impacto | Justificativa |
 |----|----------|------|---------|---------------|
-| IMP-011 | Dockerfile para reprodução do ambiente | Todas | Baixa | Reprodutibilidade across machines. |
-| IMP-012 | Notebooks de exemplo para novos usuários | Todas | Baixa | Onboarding e divulgação. |
-| IMP-013 | Suporte a exportação de shapefiles dos resultados espaciais | 2 | Baixa | Integração com GIS. |
+| M-005 | Análise de confiança por fator de qualidade | 2 | Alta | Quantificar incerteza nas classificações HQ/LQ |
+| M-006 | Regra de decisão adaptativa por região | 2 | Alta | Ajustar sensibilidade conforme características regionais |
+| M-007 | Detecção de viés sistemático por rede | 4 | Alta | Identificar vieses entre CEMADEN e Telemetria |
+| M-008 | Métrica de estabilidade temporal | 4 | Média | Avaliar consistência das classificações ao longo do tempo |
+
+### 3. Validação Estatística e Comparativa
+
+| ID | Melhoria | Fase | Impacto | Justificativa |
+|----|----------|------|---------|---------------|
+| M-009 | Testes estatísticos (McNemar, Cochran's Q, permutação) | 3 | Alta | Validação rigorosa de diferenças entre modelos |
+| M-010 | Curva ROC e AUC por fator | 3 | Alta | Métricas de desempenho por fator de qualidade |
+| M-011 | Análise de erro condicional por tipo de evento | 4 | Alta | Diagnosticar erros em eventos de chuva vs seca |
+| M-012 | Bootstrap para intervalos de confiança | 4 | Média | Quantificar incerteza nas métricas de avaliação |
+
+### 4. Melhorias Técnicas e Reprodutibilidade
+
+| ID | Melhoria | Fase | Impacto | Justificativa |
+|----|----------|------|---------|---------------|
+| M-013 | Testes unitários (cobertura ≥ 80%) | 1 | Alta | Garantir reprodutibilidade e evitar regressões |
+| M-014 | Pipeline CI/CD com GitHub Actions | 4 | Alta | Automatizar testes e lint em cada push |
+| M-015 | Documentação com equações matemáticas | 2 | Média | Facilitar revisão por pares e submissão a Q1 |
+| M-016 | Testes de sensibilidade a parâmetros | 3 | Alta | Avaliar robustez dos parâmetros ótimos |
+| M-017 | Relatório automatizado de métricas | 4 | Média | Consolidar resultados para publicação |
+| M-018 | Cache de resultados intermediários | 1 | Média | Reduzir tempo de execução em iterações |
+| M-019 | Configuração via YAML/TOML | 1 | Média | Flexibilidade para diferentes regiões e parâmetros |
+| M-020 | Docker para reprodutibilidade | 4 | Baixa | Reprodução consistente across machines |
+
+### 5. Análise de Erros e Diagnóstico
+
+| ID | Melhoria | Fase | Impacto | Justificativa |
+|----|----------|------|---------|---------------|
+| M-021 | Sistema de diagnóstico de erros | 2 | Alta | Facilitar identificação de problemas no pipeline |
+| M-022 | Relatório de erros por região | 4 | Média | Diagnosticar padrões regionais de erro |
+| M-023 | Visualização de malhas com cores de qualidade | 4 | Média | Interpretação intuitiva dos resultados |
 
 ---
 
-## 7. Rastreamento de Tarefas (Todo/Dependency Tracking)
+## 7. Priorização por Fase
 
-Utilizar esquema de dependências para organizar o trabalho:
-
-```sql
--- Exemplo: criar tarefas com dependências
-INSERT INTO todos (id, title, description, status) VALUES
-  ('testes-unidade', 'Criar testes unitários', 'Testar malha Delaunay e classificação', 'pending'),
-  ('ci-cd', 'Configurar CI/CD', 'GitHub Actions com testes e lint', 'pending'),
-  ('doc-delaunay', 'Documentar algoritmo Delaunay Point-Out', 'Equações e pseudocódigo', 'pending');
-
-INSERT INTO todo_deps (todo_id, depends_on) VALUES ('ci-cd', 'testes-unidade');
-
--- Tarefas prontas para iniciar (sem dependências pendentes)
-SELECT t.* FROM todos t
-WHERE t.status = 'pending'
-AND NOT EXISTS (
-    SELECT 1 FROM todo_deps td
-    JOIN todos dep ON td.depends_on = dep.id
-    WHERE td.todo_id = t.id AND dep.status != 'done'
-);
-```
+| Fase | Melhorias Prioritárias |
+|------|------------------------|
+| **Fase 1** | M-001, M-002, M-013, M-019 |
+| **Fase 2** | M-003, M-005, M-006, M-010, M-011, M-021 |
+| **Fase 3** | M-004, M-009, M-012, M-016 |
+| **Fase 4** | M-007, M-008, M-014, M-017, M-018, M-022, M-023 |
 
 ---
 
-## 8. Monitoramento e Métricas
+## 8. Métricas de Sucesso
 
-Acompanhar as seguintes métricas ao longo do projeto:
-
-- **Cobertura de testes** (% do código de `src/qc_voronoi/` coberto).
-- **Tempo de execução** por fase (Fase 1–4).
-- **Número de regressões** detectadas por CI.
-- **Métricas de classificação** (acurácia, precisão, recall, F1, Kappa) na partição de teste `2024–2025`.
-- **Tamanho dos artefatos Parquet** sob `data/processed/`.
+- **Cobertura de testes:** ≥ 80% em `src/qc_voronoi/`
+- **Acurácia na partição de teste (2024-2025):** ≥ 85% (HQ) / ≥ 90% (LQ)
+- **Kappa de Cohen:** ≥ 0.70
+- **Tempo de execução total:** ≤ 2 horas
+- **Reprodutibilidade:** 0 diferenças em resultados
 
 ---
 
-## 9. Conclusão
+## 9. Arquivos a Modificar
 
-Este `improvements.md` deve ser revisado e atualizado a cada ciclo de desenvolvimento. As melhorias de alta prioridade (IMP-001 a IMP-005) devem ser implementadas primeiro para garantir qualidade científica, reprodutibilidade e rastreabilidade do projeto QC-VORONOI.
+1. `improvements.md` - Atualizar com o novo roadmap estruturado
+2. `src/qc_voronoi/` - Adicionar testes unitários
+3. `notebooks/` - Atualizar notebooks com novas métricas
+4. `docs/` - Atualizar documentação metodológica
+5. `.github/workflows/` - Criar pipeline CI/CD
+6. `requirements.txt` - Adicionar dependências (pytest, mypy, ruff, bootstrap)
+
+---
+
+## 10. Conclusão
+
+Este `improvements.md` deve ser revisado e atualizado a cada ciclo de desenvolvimento. As melhorias estruturadas por dimensão (Validação Espacial, Robustez de Classificação, Validação Estatística, Reprodutibilidade Técnica, e Análise de Erros) fornecem um framework abrangente para fortalecer a metodologia do QC-VORONOI.
 
 ---
 
 *Última atualização: 2026-12-01*
-
