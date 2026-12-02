@@ -1,5 +1,5 @@
 === QC-VORONOI: Phase 1 - Data Engineering ===
-Compiled on: 2026-12-01T23:37:15.974394
+Compiled on: 2026-12-02T11:45:53.538747
 
 ======================================================================
 # NOTEBOOK: 1.1 - Data Engineering - UNIPLU-HQ and UNIPLU-RAW Ingestion.ipynb

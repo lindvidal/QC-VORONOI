@@ -124,6 +124,33 @@ def find_delaunay_neighbors(
     return reference_points.iloc[simplex]["gauge_code"].astype(str).tolist()
 
 
+def find_nearest_simplex_neighbors(
+    target_point: Point,
+    reference_points: pd.DataFrame,
+    tri: Delaunay,
+) -> List[str]:
+    """Return the 3 vertices of the enclosing simplex, or of the nearest simplex.
+
+    For targets inside the convex hull this is identical to
+    :func:`find_delaunay_neighbors`. For exterior targets (``find_simplex``
+    returns -1), the simplex whose vertex-set centroid is closest to the target
+    is selected, preserving the triangulation-based neighborhood definition
+    instead of falling back to pure Euclidean k-NN (which may pick clustered
+    gauges that do not form a valid Delaunay simplex).
+    """
+    point_xy = np.array([[target_point.x, target_point.y]])
+    simplex_indices = tri.find_simplex(point_xy)
+    if simplex_indices[0] >= 0:
+        simplex = tri.simplices[simplex_indices[0]]
+        return reference_points.iloc[simplex]["gauge_code"].astype(str).tolist()
+
+    # Exterior target: nearest simplex by centroid distance (vectorized).
+    centroids = tri.points[tri.simplices].mean(axis=1)  # (n_simplices, 2)
+    d2 = (centroids[:, 0] - target_point.x) ** 2 + (centroids[:, 1] - target_point.y) ** 2
+    simplex = tri.simplices[int(np.argmin(d2))]
+    return reference_points.iloc[simplex]["gauge_code"].astype(str).tolist()
+
+
 def find_knn_neighbors(
     target_lat: float,
     target_lon: float,
@@ -236,7 +263,12 @@ def run_qc_delaunay(
     active_factors: Optional[Sequence[str]] = None,
     neighbor_mode: NeighborMode = "delaunay",
 ) -> Dict[str, object]:
-    """Classify ``target_row`` via point-out Delaunay or 3-NN against ``reference_df``."""
+    """Classify ``target_row`` via point-out Delaunay or 3-NN against ``reference_df``.
+
+    In ``delaunay`` mode, targets outside the convex hull of the reference mesh
+    resolve to the nearest simplex (vertex-set centroid proximity) instead of
+    being dropped; k-NN is used only if the triangulation cannot be constructed.
+    """
     _ = target_year, mit_minutes
     resolved = _resolve_target_coords(target_row, gauge_info)
     if resolved is None:
@@ -245,16 +277,23 @@ def run_qc_delaunay(
     target_point = Point(lon, lat)
 
     ref_points = _build_reference_coords(reference_df, gauge_info, target_code)
-    if len(ref_points) < 3:
+    # FIX: Allow 1+ points if KNN, 3+ if Delaunay
+    min_points = 3 if neighbor_mode == "delaunay" else 1
+    if len(ref_points) < min_points:
         return {}
 
     if neighbor_mode == "delaunay":
         coords = ref_points[["long", "lat"]].to_numpy(dtype=float)
+        neighbors = []
         try:
             tri = Delaunay(coords)
+            # Enclosing simplex; exterior targets resolve to the nearest simplex.
+            neighbors = find_nearest_simplex_neighbors(target_point, ref_points, tri)
         except Exception:
-            return {}
-        neighbors = find_delaunay_neighbors(target_point, ref_points, coords, tri)
+            pass
+        # k-NN only as last resort when the triangulation itself cannot be built.
+        if not neighbors:
+            neighbors = find_knn_neighbors(lat, lon, ref_points, k=3)
     elif neighbor_mode == "knn":
         neighbors = find_knn_neighbors(lat, lon, ref_points, k=3)
     else:

@@ -1,6 +1,9 @@
 Hash|Date|Author|Message
-d1b7a26|2026-11-28|Lindemberg Vidal|v0008 - Telemetry sync for v0007 refactoring and documentation update
-58abd0a|2026-11-28|Lindemberg Vidal|v0007 - Refactor QC-VORONOI to 4-phase Parquet architecture, two-stage UNIPLU-HQ protocol, English docs, and Q1 literature
+010f0f4|2026-12-02|Lindemberg Vidal|v0101 - Fix Delaunay boundary classification
+8edd9fb|2026-12-02|Lindemberg Vidal|v0100 - Restore improvements.md with structured methodology roadmap
+8fd435b|2026-12-01|Lindemberg Vidal|v0009 - Update documentation and telemetry after audit
+a0b1044|2026-11-28|Lindemberg Vidal|v0008 - Implement two-stage regional calibration and held-out validation
+193624f|2026-11-28|Lindemberg Vidal|v0007 - Refactor QC-VORONOI to 4-phase Parquet architecture, two-stage UNIPLU-HQ protocol, English docs, and Q1 literature
 d6201b5|2026-10-06|Lindemberg Vidal|v0006 - Standardize Phase 2 notebooks prefix to Quality Control
 e465bfb|2026-10-06|Lindemberg Vidal|v0005 - Update and categorize .gitignore rules
 bc6dac8|2026-10-06|Lindemberg Vidal|v0004 - Standardize commit messages to ordinal v0000 format

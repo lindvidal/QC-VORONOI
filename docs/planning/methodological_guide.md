@@ -54,7 +54,7 @@ A target station-year is immediately classified as **LQ** if it violates any Bra
 ### 3.3 Level 2: Delaunay Point-Out Spatial Mesh (`qc_voronoi.qc.spatial`)
 Given the geographic coordinates $(\text{long}, \text{lat})$ of the target station $s^* \in \text{UNIPLU-RAW}$ in year $y$:
 1. Construct the reference vertex set $V_y = \text{UNIPLU-HQ}_y \setminus \{s^*\}$ (enforcing point-out self-exclusion if $s^* \in \text{UNIPLU-HQ}_y$).
-2. Compute the Delaunay triangulation $\mathcal{T}(V_y)$ and locate the enclosing simplex $\Delta(s^*) = \{v_1, v_2, v_3\} \subset V_y$. Target stations outside the convex hull of $V_y$ are flagged as boundary points.
+2. Compute the Delaunay triangulation $\mathcal{T}(V_y)$ and locate the enclosing simplex $\Delta(s^*) = \{v_1, v_2, v_3\} \subset V_y$. For an interior target, this simplex supplies the three circumneighbors. For a target outside the convex hull of $V_y$, select the triangulated simplex whose vertex-set centroid is nearest to the target; classify it as a boundary point for reporting, but do not use an arbitrary k-NN fallback unless the Delaunay triangulation itself cannot be constructed.
 3. For each of the 4 properties $X_k$, compute the circumneighbor arithmetic mean $\mu_k = \frac{1}{3}\sum_{j=1}^{3} X_k(v_j)$ and test:
    $$\text{LI}_k = P_2 \cdot \mu_k \le X_k(s^*) \le P_1 \cdot \mu_k = \text{LS}_k$$
    where $P_1 \in [1.50, 1.80]$ and $P_2 \in [0.60, 0.90]$ (`P1_VALUES`, `P2_VALUES`; pilot optimum $P_1 = 1.60$, $P_2 = 0.80$).

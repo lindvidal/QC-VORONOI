@@ -11,6 +11,6 @@ In the pilot evaluation, the hybrid majority rule (`hybrid_quality`, $\ge 3$ of 
 - Contrast HQ/LQ separability between dense urban `CEMADEN` (10-min) gauges and sparser hydrological `Telemetria` (15-min) gauges as a function of `mean_neighbor_dist_km`.
 
 ## 4.2 Limitations (3-Part Honest Framing)
-1. **Spatial Boundary Effects:** Stations outside the convex hull of the `UNIPLU-HQ` mesh lack an enclosing Delaunay triangle and require a *k*-nearest-neighbor fallback in future releases.
+1. **Spatial Boundary Effects:** Stations outside the convex hull of the `UNIPLU-HQ` mesh lack an enclosing Delaunay triangle; they are now assigned the three vertices of the triangulated simplex with the nearest vertex-set centroid, while Haversine 3-NN remains a separate benchmark and a fallback only when triangulation cannot be constructed.
 2. **Temporal Resolution Asymmetry:** Sampling-step differences between `CEMADEN` (10 min during rain) and `Telemetria` (15 min) can slightly affect short-event duration and mean intensity at `MIT = 30 min`.
 3. **Reference Mesh Density Dependence:** Although point-out exclusion eliminates *self-leakage*, regions with sparse HQ coverage produce larger Delaunay triangles that are more sensitive to local orographic or convective heterogeneity.
